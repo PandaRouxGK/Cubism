@@ -403,7 +403,7 @@ public final class SeamFaces {
 	private static void drawPass(RenderSectionManager manager, UniformBufferManager ubm, ChunkRenderMatrices matrices, TerrainRenderPass pass,
 		Vector3d p, FogParameters fog, boolean sorting, RenderPass renderPass, GpuSampler sampler, @Nullable OitStage stage) {
 		manager.getChunkRenderer().render(matrices, manager.getRenderLists(), pass, new CameraTransform(p.x, p.y, p.z), fog, sorting,
-			renderPass, sampler, ubm.getUniformBuffer(), ubm.getSectionTimeInfo(), stage);
+			renderPass, ubm.getUniformBuffer(), ubm.getSectionTimeInfo(), stage, false);
 	}
 
 	/**

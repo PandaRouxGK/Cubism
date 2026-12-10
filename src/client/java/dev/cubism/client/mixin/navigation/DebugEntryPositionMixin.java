@@ -6,6 +6,7 @@ import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.debug.DebugEntryPosition;
+import net.minecraft.client.gui.components.debug.DebugGroups;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(DebugEntryPosition.class)
 public abstract class DebugEntryPositionMixin {
-	@ModifyArg(method = "display", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/debug/DebugScreenDisplayer;addToGroup(Lnet/minecraft/resources/Identifier;Ljava/util/Collection;)V"), index = 1)
+	@ModifyArg(method = "display", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/debug/DebugScreenDisplayer;addToGroup(Lnet/minecraft/client/gui/components/debug/DebugGroup;Ljava/util/Collection;)V"), index = 1)
 	private Collection<String> cubism$cubeCoordinates(Collection<String> lines) {
 		SeamLayout layout = SeamClient.layout;
 		Entity camera = Minecraft.getInstance().getCameraEntity();
@@ -86,7 +87,7 @@ public abstract class DebugEntryPositionMixin {
 		// Past the diagonal of its region, as under Steadfast, the camera is over the face that owns its position.
 		int owner = face < 0 ? -1 : layout.crossingFace(camera.getX(), camera.getY(), camera.getZ(), 0.0);
 		face = owner < 0 ? face : owner;
-		displayer.addToGroup(DebugEntryPosition.GROUP, "Cube face: " + (face < 0 ? "none" : face == SeamLayout.SPACE ? "space" : SeamLayout.FACES[face].name()));
+		displayer.addToGroup(DebugGroups.POSITION, "Cube face: " + (face < 0 ? "none" : face == SeamLayout.SPACE ? "space" : SeamLayout.FACES[face].name()));
 		// In single player the level here is the one of the server, which holds other chunks than the client.
 		if (ClientConfig.showStorageLine && Minecraft.getInstance().level instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel) {
 			// Both lines walk every chunk near the camera: each frame, that was 13% of the render thread (#19).
@@ -95,8 +96,8 @@ public abstract class DebugEntryPositionMixin {
 				cubism$holesTime = now;
 				cubism$holesLines = new String[] {cubism$holes(layout, clientLevel, camera), cubism$seamHoles(layout, clientLevel, camera)};
 			}
-			displayer.addToGroup(DebugEntryPosition.GROUP, cubism$holesLines[0]);
-			displayer.addToGroup(DebugEntryPosition.GROUP, cubism$holesLines[1]);
+			displayer.addToGroup(DebugGroups.POSITION, cubism$holesLines[0]);
+			displayer.addToGroup(DebugGroups.POSITION, cubism$holesLines[1]);
 		}
 	}
 

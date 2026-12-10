@@ -59,20 +59,16 @@ public final class CubeSky {
 		.withCull(false)
 		.buildSnippet();
 	/** Black space under the stars. */
-	private static final RenderPipeline SPACE = RenderPipelines.register(
-		RenderPipeline.builder(SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath("cubism", "pipeline/space"))
-			.withShaderDefine("SPACE")
-			.withColorTargetState(ColorTargetState.DEFAULT)
-			.build()
-	);
+	private static final RenderPipeline SPACE = RenderPipeline.builder(SNIPPET)
+		.withLocation(Identifier.fromNamespaceAndPath("cubism", "pipeline/space"))
+		.withShaderDefine("SPACE")
+		.withColorTargetState(ColorTargetState.DEFAULT)
+		.build();
 	/** The air over the stars. Its alpha is how much of the starlight the air hides. */
-	private static final RenderPipeline AIR = RenderPipelines.register(
-		RenderPipeline.builder(SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath("cubism", "pipeline/air"))
-			.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
-			.build()
-	);
+	private static final RenderPipeline AIR = RenderPipeline.builder(SNIPPET)
+		.withLocation(Identifier.fromNamespaceAndPath("cubism", "pipeline/air"))
+		.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
+		.build();
 
 	private static @Nullable GpuBuffer box;
 	private static @Nullable CubeTexture table;
@@ -461,12 +457,12 @@ public final class CubeSky {
 		);
 		renderPass.pushDebugGroup(() -> "Cube planet");
 		RenderPipeline[] pipelines = PlanetView.pipelines(format);
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipelines[0]));
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipelines[0], renderPass.activeSubpass()));
 		RenderSystem.bindDefaultUniforms(renderPass);
 		renderPass.setUniform("DynamicTransforms", transforms);
 		renderPass.setVertexBuffer(0, vertices.slice());
 		renderPass.draw(PlanetView.vertices(), 1, 0, 0);
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipelines[1]));
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipelines[1], renderPass.activeSubpass()));
 		RenderSystem.bindDefaultUniforms(renderPass);
 		renderPass.setUniform("DynamicTransforms", transforms);
 		renderPass.setVertexBuffer(0, vertices.slice());
@@ -488,7 +484,7 @@ public final class CubeSky {
 			RenderSystem.getModelViewMatrixCopy(), new Vector4f(radius, starMax, orbit, planetSkyEnd), SUN, FRAME
 		);
 		renderPass.pushDebugGroup(() -> label);
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, renderPass.activeSubpass()));
 		RenderSystem.bindDefaultUniforms(renderPass);
 		renderPass.setUniform("DynamicTransforms", transforms);
 		renderPass.setUniform("Sampler0", texture.view(), RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));

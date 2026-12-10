@@ -41,12 +41,12 @@ public final class PlanetView {
 	 * In the sky pass, drawn after the sun and the moon. The columns of one face stand in front of another near an edge,
 	 * so the mesh tests and writes depth, in a thin band at the far end of the range, behind all terrain.
 	 */
-	static final RenderPipeline PIPELINE = RenderPipelines.register(planet(GpuFormat.RGBA8_UNORM, ""));
+	static final RenderPipeline PIPELINE = planet(GpuFormat.RGBA8_UNORM, "");
 	/**
 	 * Drawn after the mesh, over the same triangles, to put back the depth of open sky. Voxy, the clouds and shader packs
 	 * read that depth to find the sky, and the planet is sky to them.
 	 */
-	static final RenderPipeline CLEAR_DEPTH = RenderPipelines.register(clearDepth(GpuFormat.RGBA8_UNORM, ""));
+	static final RenderPipeline CLEAR_DEPTH = clearDepth(GpuFormat.RGBA8_UNORM, "");
 	/** The pipelines for the color buffer of a shader pack, which has the format that the pack asks for. */
 	private static final Map<GpuFormat, RenderPipeline[]> PACK_PIPELINES = new HashMap<>();
 
@@ -57,7 +57,7 @@ public final class PlanetView {
 			.withFragmentShader(Identifier.fromNamespaceAndPath("cubism", "core/planet"))
 			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
 			.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-			.withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), format, ColorTargetState.WRITE_ALL))
+			.withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_ALL))
 			.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
 			.build();
 	}
@@ -70,7 +70,7 @@ public final class PlanetView {
 			.withShaderDefine("CLEAR_DEPTH")
 			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
 			.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-			.withColorTargetState(new ColorTargetState(Optional.empty(), format, ColorTargetState.WRITE_NONE))
+			.withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE))
 			.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true))
 			.build();
 	}
