@@ -26,7 +26,6 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
@@ -100,7 +99,7 @@ public final class PlanetView {
 	 */
 	public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("cubism", "dynamic/planet");
 	private static final int TEXTURE_OFFSET = 1024;
-	private static @Nullable DynamicTexture texture;
+	private static @Nullable CubeTexture texture;
 
 	private static byte @Nullable [] data;
 	private static @Nullable GpuBuffer mesh;
@@ -327,10 +326,10 @@ public final class PlanetView {
 	/** From the cells of the face only, without the cells past its edges. */
 	private static void fillTexture(SeamLayout layout, int[][] top, boolean[][] cellCold, int grid, int extra) {
 		int cells = PlanetMap.CELLS;
-		DynamicTexture target = texture;
+		CubeTexture target = texture;
 		if (target == null) {
-			target = new DynamicTexture(() -> "Cube planet columns", cells * SeamLayout.FACES.length, cells + 1, false);
-			Minecraft.getInstance().getTextureManager().register(TEXTURE, target);
+			target = new CubeTexture("Cube planet columns", cells * SeamLayout.FACES.length, cells + 1);
+			Minecraft.getInstance().getTextureManager().registerProvider(TEXTURE, target);
 			texture = target;
 		}
 		int radius = layout.radius;
@@ -348,12 +347,12 @@ public final class PlanetView {
 					int cell = (i + extra) * grid + j + extra;
 					int height = top[face][cell];
 					highest = Math.max(highest, height);
-					target.getPixels().setPixel(x, y, packed(height, cellCold[face][cell]));
+					target.pixels().setPixel(x, y, packed(height, cellCold[face][cell]));
 				}
 			}
 		}
-		target.getPixels().setPixel(0, cells, packed(layout.edgeRounding(), false));
-		target.getPixels().setPixel(1, cells, packed(highest, false));
+		target.pixels().setPixel(0, cells, packed(layout.edgeRounding(), false));
+		target.pixels().setPixel(1, cells, packed(highest, false));
 		target.upload();
 	}
 

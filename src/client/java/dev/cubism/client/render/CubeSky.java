@@ -19,7 +19,6 @@ import dev.cubism.time.CubeTimeLevel;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -76,7 +75,7 @@ public final class CubeSky {
 	);
 
 	private static @Nullable GpuBuffer box;
-	private static @Nullable DynamicTexture table;
+	private static @Nullable CubeTexture table;
 	// The colors of the table change at most once a tick. 96 times 4 attribute samples each frame were 7% of the
 	// render thread (#19).
 	private static long tableTick = Long.MIN_VALUE;
@@ -345,7 +344,7 @@ public final class CubeSky {
 		return starMax;
 	}
 
-	private static void fillTable(ClientLevel level, CubeTime.State time, DynamicTexture texture, Vec3 sample, Vec3 planet) {
+	private static void fillTable(ClientLevel level, CubeTime.State time, CubeTexture texture, Vec3 sample, Vec3 planet) {
 		float maxStars = 0.0F;
 		float maxSky = 1.0E-4F;
 		for (int i = 0; i < TABLE_SIZE; i++) {
@@ -366,9 +365,9 @@ public final class CubeSky {
 				stars = Mth.lerp(orbit, stars, planetStars);
 				glow = new org.joml.Vector4f(glow).lerp(planetGlow, orbit);
 			}
-			texture.getPixels().setPixel(i, 0, ARGB.colorFromFloat(stars, sky.x(), sky.y(), sky.z()));
-			texture.getPixels().setPixel(i, 1, ARGB.colorFromFloat(1.0F, fog.x(), fog.y(), fog.z()));
-			texture.getPixels().setPixel(i, 2, ARGB.colorFromFloat(glow.w(), glow.x(), glow.y(), glow.z()));
+			texture.pixels().setPixel(i, 0, ARGB.colorFromFloat(stars, sky.x(), sky.y(), sky.z()));
+			texture.pixels().setPixel(i, 1, ARGB.colorFromFloat(1.0F, fog.x(), fog.y(), fog.z()));
+			texture.pixels().setPixel(i, 2, ARGB.colorFromFloat(glow.w(), glow.x(), glow.y(), glow.z()));
 			maxStars = Math.max(maxStars, stars);
 			float brightest = Math.max(sky.x(), Math.max(sky.y(), sky.z()));
 			if (brightest > maxSky) {
@@ -396,9 +395,9 @@ public final class CubeSky {
 		PlanetView.prepare();
 		Vec3 sample = layout.ownerStorage(camera);
 		Vec3 planet = new Vec3(layout.offsetX(0) + 0.5, layout.centerY + layout.radius, 0.5);
-		DynamicTexture texture = table;
+		CubeTexture texture = table;
 		if (texture == null) {
-			texture = new DynamicTexture(() -> "Cube sky colors", TABLE_SIZE, 3, false);
+			texture = new CubeTexture("Cube sky colors", TABLE_SIZE, 3);
 			table = texture;
 		}
 		if (level.getGameTime() != tableTick || orbit != tableOrbit || level != tableLevel) {
@@ -476,7 +475,7 @@ public final class CubeSky {
 	}
 
 	private static void draw(RenderPass renderPass, RenderPipeline pipeline, String label) {
-		DynamicTexture texture = table;
+		CubeTexture texture = table;
 		if (texture == null) {
 			return;
 		}
@@ -492,7 +491,7 @@ public final class CubeSky {
 		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
 		RenderSystem.bindDefaultUniforms(renderPass);
 		renderPass.setUniform("DynamicTransforms", transforms);
-		renderPass.setUniform("Sampler0", texture.getTextureView(), RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
+		renderPass.setUniform("Sampler0", texture.view(), RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
 		renderPass.setVertexBuffer(0, vertices.slice());
 		renderPass.draw(36, 1, 0, 0);
 		renderPass.popDebugGroup();

@@ -546,7 +546,7 @@ final class CubePreviewWidget extends AbstractWidget {
 		ScreenRectangle scissor = graphics.scissorStack.peek();
 		var texture = Minecraft.getInstance().getTextureManager().getTexture(CRACKS[stage]);
 		graphics.guiRenderState.addGuiElement(new CrackRenderState(
-			new Matrix3x2f(graphics.pose()), Arrays.copyOf(quads, count * 8), Arrays.copyOf(uvs, count * 8), TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler()), scissor, bounds
+			new Matrix3x2f(graphics.pose()), Arrays.copyOf(quads, count * 8), Arrays.copyOf(uvs, count * 8), TextureSetup.singleTexture(texture.textureView(), texture.sampler()), scissor, bounds
 		));
 	}
 
