@@ -26,6 +26,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -98,7 +100,7 @@ public class CubismMod implements ModInitializer {
 		CubeNetworking.register();
 		if (StructureAudit.ENABLED) {
 			CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(
-				Commands.literal("cubeaudit").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				Commands.literal("cubeaudit").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 					.executes(command -> StructureAudit.print(command.getSource()))
 					.then(Commands.literal("reset").executes(command -> {
 						StructureAudit.reset();

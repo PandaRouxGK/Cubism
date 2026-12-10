@@ -19,7 +19,7 @@ import dev.cubism.cube.CubePlanetMath;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -166,17 +166,13 @@ public abstract class NoiseBasedChunkGeneratorMixin implements CubeSettings.Hold
 	 */
 	@WrapOperation(
 		method = "applyCarvingMask",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/CarvingMask;visit(Lnet/minecraft/world/level/chunk/CarvingMask$Visitor;)V")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/CarvingMask;applyFilter(Lnet/minecraft/world/level/chunk/CarvingMask$Filter;)V")
 	)
 	private void cubism$noCaveUnderColumn(
-		CarvingMask mask, CarvingMask.Visitor visitor, Operation<Void> original, @Local(argsOnly = true) NoiseChunk noiseChunk
+		CarvingMask mask, CarvingMask.Filter filter, Operation<Void> original, @Local(argsOnly = true) NoiseChunk noiseChunk
 	) {
 		int minY = noiseChunk.volume().minBlockY();
-		original.call(mask, (CarvingMask.Visitor) (x, z, bottomY, topY) -> {
-			if (topY >= minY) {
-				visitor.visitColumn(x, z, Math.max(bottomY, minY), topY);
-			}
-		});
+		original.call(mask, (CarvingMask.Filter) (x, y, z) -> y >= minY && filter.test(x, y, z));
 	}
 
 	@Override

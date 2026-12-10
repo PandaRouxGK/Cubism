@@ -2,7 +2,8 @@ package dev.cubism.mixin.worldgen;
 
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -31,13 +33,16 @@ import java.util.concurrent.CompletableFuture;
  */
 @Mixin(ChunkGenerator.class)
 public abstract class SpaceChunksMixin {
+	/** The void biome of the level, taken from the registry of the structure step, which runs before the biomes. */
+	private static @Nullable Holder<Biome> cubism$void;
+
 	@Inject(method = "createBiomes", at = @At("HEAD"), cancellable = true)
 	private void cubism$voidInEmptyChunks(
-		RandomState randomState, Blender blender, StructureManager structureManager, ChunkAccess chunk, CallbackInfoReturnable<CompletableFuture<ChunkAccess>> cir
+		NoiseBiomeResolver resolver, RandomState randomState, ChunkAccess chunk, CallbackInfoReturnable<CompletableFuture<ChunkAccess>> cir
 	) {
-		if (this.cubism$empty(chunk.getPos())) {
-			Holder<Biome> nothing = structureManager.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID);
-			chunk.fillBiomesFromNoise((x, y, z) -> nothing);
+		if (this.cubism$empty(chunk.getPos()) && cubism$void != null) {
+			Holder<Biome> nothing = cubism$void;
+			chunk.fillBiomes((x, y, z) -> nothing);
 			cir.setReturnValue(CompletableFuture.completedFuture(chunk));
 		}
 	}
@@ -51,9 +56,10 @@ public abstract class SpaceChunksMixin {
 
 	@Inject(method = "createStructures", at = @At("HEAD"), cancellable = true)
 	private void cubism$noStructuresInEmptyChunks(
-		RegistryAccess registryAccess, ChunkGeneratorStructureState state, StructureManager structureManager, ChunkAccess chunk,
+		HolderGetter.Provider registryAccess, ChunkGeneratorStructureState state, StructureManager structureManager, ChunkAccess chunk,
 		StructureTemplateManager templates, ResourceKey<Level> level, CallbackInfo ci
 	) {
+		cubism$void = registryAccess.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID);
 		if (this.cubism$empty(chunk.getPos())) {
 			ci.cancel();
 		}

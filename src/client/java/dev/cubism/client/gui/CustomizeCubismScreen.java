@@ -526,7 +526,7 @@ public class CustomizeCubismScreen extends Screen {
 	private void step(int direction) {
 		this.typedPending = false;
 		this.remember(this.seedText);
-		this.historyAt = Mth.clamp(this.historyAt + direction, 0, this.history.size() - 1);
+		this.historyAt = Math.clamp(this.historyAt + direction, 0, this.history.size() - 1);
 		this.task.incrementAndGet();
 		this.searching = false;
 		this.seedText = this.history.get(this.historyAt);
@@ -875,7 +875,7 @@ public class CustomizeCubismScreen extends Screen {
 			}
 
 			private int diameter() {
-				return sizes.get(Mth.clamp((int) Math.round(this.value * last), 0, last));
+				return sizes.get(Math.clamp((int) Math.round(this.value * last), 0, last));
 			}
 
 			@Override
@@ -1087,7 +1087,7 @@ public class CustomizeCubismScreen extends Screen {
 		}
 		this.searchButton.setMessage(label);
 		// The button grows with the count that it shows, and the seed box gives way.
-		int width = Mth.clamp(this.font.width(label) + 12, SEARCH_WIDTH, this.searchMaxWidth());
+		int width = Math.clamp(this.font.width(label) + 12, SEARCH_WIDTH, this.searchMaxWidth());
 		if (width != this.searchWidth) {
 			this.searchWidth = width;
 			this.repositionElements();

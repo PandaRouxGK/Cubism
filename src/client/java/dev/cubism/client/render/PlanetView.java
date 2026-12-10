@@ -358,11 +358,11 @@ public final class PlanetView {
 	}
 
 	private static int texel(double along, int radius) {
-		return Mth.clamp((int) Math.floor((along + radius) / (2.0 * radius) * PlanetMap.CELLS), 0, PlanetMap.CELLS - 1);
+		return Math.clamp((int) Math.floor((along + radius) / (2.0 * radius) * PlanetMap.CELLS), 0, PlanetMap.CELLS - 1);
 	}
 
 	private static int packed(int value, boolean cold) {
-		int stored = Mth.clamp(value + TEXTURE_OFFSET, 0, 0xFFFF);
+		int stored = Math.clamp(value + TEXTURE_OFFSET, 0, 0xFFFF);
 		return 0xFF000000 | (stored & 0xFF) << 16 | (stored >> 8) << 8 | (cold ? 0xFF : 0);
 	}
 

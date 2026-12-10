@@ -740,8 +740,8 @@ final class CubePreviewWidget extends AbstractWidget {
 	/** The index of the surface cell of a face that holds a point on the face plane, clamped to the face. */
 	private static int surfaceCell(int face, int side, Vector3f p) {
 		Vec3i[] axes = CubeBiomeMap.axes(face);
-		int s = Mth.clamp(Mth.floor((p.dot(vector(axes[0])) + 1.0F) * side / 2.0F), 0, side - 1);
-		int t = Mth.clamp(Mth.floor((p.dot(vector(axes[1])) + 1.0F) * side / 2.0F), 0, side - 1);
+		int s = Math.clamp(Mth.floor((p.dot(vector(axes[0])) + 1.0F) * side / 2.0F), 0, side - 1);
+		int t = Math.clamp(Mth.floor((p.dot(vector(axes[1])) + 1.0F) * side / 2.0F), 0, side - 1);
 		return s * side + t;
 	}
 
@@ -815,7 +815,7 @@ final class CubePreviewWidget extends AbstractWidget {
 		float ay = points[2 * a + 1];
 		float bx = points[2 * b] - ax;
 		float by = points[2 * b + 1] - ay;
-		float t = Mth.clamp(((x - ax) * bx + (y - ay) * by) / Math.max(1.0E-6F, bx * bx + by * by), 0.0F, 1.0F);
+		float t = Math.clamp(((x - ax) * bx + (y - ay) * by) / Math.max(1.0E-6F, bx * bx + by * by), 0.0F, 1.0F);
 		float dx = x - (ax + t * bx);
 		float dy = y - (ay + t * by);
 		return Mth.sqrt(dx * dx + dy * dy);
@@ -912,8 +912,8 @@ final class CubePreviewWidget extends AbstractWidget {
 			Vector3f p = view.transform(new Vector3f(axis).mul(LABEL_HEIGHT));
 			float k = scale / (EYE_DISTANCE - p.z);
 			int half = font.width(DIRECTION_LABELS[i]) / 2;
-			int x = Mth.clamp(Math.round(cx + p.x * k), this.getX() + half + 2, this.getX() + this.width - half - 2);
-			int y = Mth.clamp(Math.round(cy - p.y * k) - 4, this.getY() + 2, this.getY() + this.height - 14);
+			int x = Math.clamp(Math.round(cx + p.x * k), this.getX() + half + 2, this.getX() + this.width - half - 2);
+			int y = Math.clamp(Math.round(cy - p.y * k) - 4, this.getY() + 2, this.getY() + this.height - 14);
 			if (i == hovered) {
 				graphics.fill(x - half, y + 9, x + half, y + 10, color);
 			}
@@ -947,7 +947,7 @@ final class CubePreviewWidget extends AbstractWidget {
 
 	/** Moves the cube by one frame: a thrown spin, or its own turn after a pause, from the orientation it is in. */
 	private void advance(long now, long dt) {
-		this.cutBlend = Mth.clamp(this.cutBlend + (this.cutaway ? dt : -dt) / CUT_TURN_MS, 0.0F, 1.0F);
+		this.cutBlend = Math.clamp(this.cutBlend + (this.cutaway ? dt : -dt) / CUT_TURN_MS, 0.0F, 1.0F);
 		if (this.cutaway && this.cutBlend >= MINE_FROM_TURN && this.mined < 1.0F) {
 			int before = (int) (this.mined * CRACK_STAGES);
 			this.mined = Math.min(1.0F, this.mined + dt / MINE_MS);
@@ -1269,9 +1269,9 @@ final class CubePreviewWidget extends AbstractWidget {
 		}
 		int deepest = Math.min(this.radiusBlocks - 1, CubePlanetMath.MAX_CRUST_DEPTH);
 		if (this.draggedRing == 0) {
-			this.deepslateDepth = Mth.clamp(depth, 1, this.coreDepth - 1);
+			this.deepslateDepth = Math.clamp(depth, 1, this.coreDepth - 1);
 		} else {
-			this.coreDepth = Mth.clamp(depth, this.deepslateDepth + 1, deepest);
+			this.coreDepth = Math.clamp(depth, this.deepslateDepth + 1, deepest);
 		}
 	}
 

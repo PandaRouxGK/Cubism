@@ -16,6 +16,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import java.util.Map;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,10 +38,10 @@ public abstract class FlowingFluidMixin {
 	protected abstract int getDropOff(LevelReader level);
 
 	@Shadow
-	protected abstract void spreadToSides(ServerLevel level, BlockPos pos, FluidState fluidState, BlockState state);
+	public abstract FluidState getFlowing(int amount);
 
 	@Shadow
-	protected abstract boolean canMaybePassThrough(BlockGetter level, BlockPos sourcePos, BlockState sourceState, Direction direction, BlockPos testPos, BlockState testState, FluidState testFluidState);
+	protected abstract Map<Direction, FluidState> getSpread(ServerLevel level, BlockPos pos, BlockState state);
 
 	@Shadow
 	protected abstract void spreadTo(LevelAccessor level, BlockPos pos, BlockState state, Direction direction, FluidState target);
@@ -49,7 +51,7 @@ public abstract class FlowingFluidMixin {
 	 * diagonal finds the ground of that face below it.
 	 */
 	@WrapOperation(
-		method = {"spread", "spreadToSides", "getNewLiquid", "getSpread"},
+		method = {"spread", "getNewLiquid", "getSpread"},
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;")
 	)
 	private BlockState cubism$readAcrossSeam(ServerLevel level, BlockPos pos, Operation<BlockState> original) {
@@ -110,17 +112,17 @@ public abstract class FlowingFluidMixin {
 				continue;
 			}
 			FluidState other = level.getFluidState(owner);
-			if (!other.getType().isSame(self)) {
+			if (other.getType() != self) {
 				continue;
 			}
 			if (owner.getY() > pos.getY()) {
-				return self.getFlowing(8, true);
+				return self.getFlowing(8);
 			}
 			if (owner.getY() == pos.getY() && direction.getAxis() == Direction.Axis.Y) {
 				amount = Math.max(amount, other.getAmount() - this.getDropOff(level));
 			}
 		}
-		return amount == fluid.getAmount() ? fluid : amount <= 0 ? fluid : self.getFlowing(amount, false);
+		return amount == fluid.getAmount() ? fluid : amount <= 0 ? fluid : self.getFlowing(amount);
 	}
 
 	@Inject(method = "spread", at = @At("HEAD"), cancellable = true)
@@ -171,11 +173,15 @@ public abstract class FlowingFluidMixin {
 		if (fluidState.isEmpty()) {
 			return true;
 		}
-		this.spreadToSides(level, pos, fluidState, state);
-		int amount = fluidState.getValue(FlowingFluid.FALLING) ? 7 : fluidState.getAmount() - this.getDropOff(level);
+		// 26.4 spreads through getSpread, which gives the fluid state of each direction.
+		for (Map.Entry<Direction, FluidState> entry : this.getSpread(level, pos, state).entrySet()) {
+			BlockPos target = pos.relative(entry.getKey());
+			this.spreadTo(level, target, level.getBlockState(target), entry.getKey(), entry.getValue());
+		}
+		int amount = fluidState.isFalling() ? 7 : fluidState.getAmount() - this.getDropOff(level);
 		BlockState belowState = SeamInteraction.stateAcrossSeam(level, layout, below);
-		if (amount > 0 && this.canMaybePassThrough(level, pos, state, Direction.DOWN, below, belowState, belowState.getFluidState())) {
-			this.spreadTo(level, below, belowState, Direction.DOWN, fluidState);
+		if (amount > 0) {
+			this.spreadTo(level, below, belowState, Direction.DOWN, this.getFlowing(amount));
 		}
 		return true;
 	}

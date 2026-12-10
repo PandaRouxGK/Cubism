@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.item.trading.TradeSet;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 /**
@@ -43,6 +44,16 @@ public final class ExtraItemSources {
 		@Override
 		public MapCodec<Condition> codec() {
 			return CODEC;
+		}
+
+		@Override
+		public void validate(ValidationContext context) {
+		}
+
+		@Override
+		public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+			// The setting belongs to a world, which a constant evaluation has none of.
+			return null;
 		}
 
 		@Override

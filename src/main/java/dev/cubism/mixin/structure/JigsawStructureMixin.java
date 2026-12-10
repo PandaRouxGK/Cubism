@@ -11,12 +11,13 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
@@ -63,23 +64,16 @@ public abstract class JigsawStructureMixin {
 
 	@WrapOperation(
 		method = "findGenerationPoint",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;sample(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/levelgen/WorldGenerationContext;)I")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;sample(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/levelgen/VerticalAnchor$Context;)I")
 	)
 	private int cubism$startInBiome(
-		HeightProvider provider, RandomSource random, WorldGenerationContext heights, Operation<Integer> original,
+		HeightProvider provider, RandomSource random, VerticalAnchor.Context heights, Operation<Integer> original,
 		@Local(argsOnly = true) Structure.GenerationContext context
 	) {
 		// With a heightmap, the start height is a distance above the ground, not a vanilla Y, so the layers of the cube
 		// do not move it. Moved, it stood the start of a village or a modded tower in the air, by the stretch at Y 0.
 		if (((JigsawStructureAccessor) this).cubism$projectStartToHeightmap().isPresent()) {
-			VanillaHeights vanilla = (VanillaHeights) heights;
-			SeamLayout layout = vanilla.cubism$layout();
-			vanilla.cubism$setLayout(null);
-			try {
-				return original.call(provider, random, heights);
-			} finally {
-				vanilla.cubism$setLayout(layout);
-			}
+			return VanillaHeights.withoutLayout(() -> original.call(provider, random, heights));
 		}
 		int height = original.call(provider, random, heights);
 		if (SeamLayout.of(context.chunkGenerator()) == null || !BuiltinStructures.ANCIENT_CITY.equals(this.cubism$key(context))) {
@@ -88,7 +82,7 @@ public abstract class JigsawStructureMixin {
 		int x = QuartPos.fromBlock(context.chunkPos().getMinBlockX());
 		int z = QuartPos.fromBlock(context.chunkPos().getMinBlockZ());
 		for (int y = height; y >= context.heightAccessor().getMinY() + FLOOR_MARGIN; y -= STEP) {
-			if (context.validBiome().test(context.biomeResolver().getNoiseBiome(x, QuartPos.fromBlock(y), z))) {
+			if (context.validBiome().test(context.noiseBiomeResolver().getNoiseBiome(x, QuartPos.fromBlock(y), z))) {
 				return y;
 			}
 		}
@@ -142,6 +136,9 @@ public abstract class JigsawStructureMixin {
 
 	@Unique
 	private @Nullable ResourceKey<Structure> cubism$key(Structure.GenerationContext context) {
-		return context.registryAccess().lookupOrThrow(Registries.STRUCTURE).getResourceKey((Structure) (Object) this).orElse(null);
+		// The lookup of the generation context is a registry at runtime, which is what maps a structure back to its key.
+		@SuppressWarnings("unchecked")
+		Registry<Structure> registry = (Registry<Structure>) context.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		return registry.getResourceKey((Structure) (Object) this).orElse(null);
 	}
 }
