@@ -4,7 +4,7 @@ import dev.cubism.worldgen.FlatLayers;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.cubism.worldgen.CubeBiomeMap;
 import dev.cubism.core.CoreCavern;
 import dev.cubism.cube.CubePlanetMath;
@@ -12,12 +12,14 @@ import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
@@ -284,14 +286,14 @@ final class CubePreviewWidget extends AbstractWidget {
 		this.draggedRing = -1;
 		if (!cutaway) {
 			if (this.mined >= 1.0F) {
-				playSound(SoundEvents.STONE_PLACE, 0.8F);
+				playSound(SoundEvents.STONE_BUTTON_CLICK_ON, 0.8F);
 			}
 			this.mined = 0.0F;
 		}
 	}
 
 	private static void playSound(SoundEvent sound, float pitch) {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, 0.5F));
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), pitch, 0.5F));
 	}
 
 	/** The radius of the cube and the depths of its layers, in blocks, that the layer view shows. */
@@ -334,7 +336,9 @@ final class CubePreviewWidget extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		long now = Util.getMillis();
 		this.advance(now, this.lastFrame == 0L ? 0L : Math.min(now - this.lastFrame, 100L));
 		this.lastFrame = now;
@@ -953,9 +957,9 @@ final class CubePreviewWidget extends AbstractWidget {
 			this.mined = Math.min(1.0F, this.mined + dt / MINE_MS);
 			int after = (int) (this.mined * CRACK_STAGES);
 			if (this.mined >= 1.0F) {
-				playSound(SoundEvents.STONE_BREAK, 0.8F);
+				playSound(SoundEvents.STONE_BUTTON_CLICK_OFF, 0.8F);
 			} else if (after != before && after % 2 == 0) {
-				playSound(SoundEvents.STONE_HIT, 0.5F);
+				playSound(SoundEvents.STONE_BUTTON_CLICK_ON, 0.5F);
 			}
 		}
 		if (this.cutaway || this.cutBlend > 0.0F) {
@@ -1153,7 +1157,7 @@ final class CubePreviewWidget extends AbstractWidget {
 		if (ring < 0) {
 			return false;
 		}
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.2F));
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6F, 0.2F));
 		int deepslate = ring == 0 ? this.defaultDeepslateDepth : this.deepslateDepth;
 		int core = ring == 1 ? this.defaultCoreDepth : this.coreDepth;
 		this.layerListener.layersChanged(deepslate, core);
@@ -1167,7 +1171,7 @@ final class CubePreviewWidget extends AbstractWidget {
 		int label = this.cutaway ? -1 : this.labelAt(event.x(), event.y());
 		this.labelPressed = label >= 0;
 		if (this.labelPressed) {
-			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.2F));
+			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6F, 0.2F));
 			if (this.faceListener != null) {
 				this.faceListener.faceClicked(LABEL_FACES[label] == this.selectedFace ? null : LABEL_FACES[label]);
 			}
@@ -1306,8 +1310,8 @@ final class CubePreviewWidget extends AbstractWidget {
 		}
 
 		@Override
-		public RenderPipeline pipeline() {
-			return RenderPipelines.GUI_TEXTURED;
+		public GuiPipeline pipeline() {
+			return GuiPipeline.TEXTURED;
 		}
 	}
 
@@ -1325,8 +1329,8 @@ final class CubePreviewWidget extends AbstractWidget {
 		}
 
 		@Override
-		public RenderPipeline pipeline() {
-			return RenderPipelines.GUI;
+		public GuiPipeline pipeline() {
+			return GuiPipeline.DEFAULT;
 		}
 
 		@Override

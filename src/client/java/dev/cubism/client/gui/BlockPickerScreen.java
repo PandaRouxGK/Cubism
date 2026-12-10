@@ -2,12 +2,13 @@ package dev.cubism.client.gui;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -65,8 +66,8 @@ final class BlockPickerScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		graphics.centeredText(this.font, this.title, this.width / 2, 8, 0xFFFFFFFF);
 	}
 
@@ -85,7 +86,7 @@ final class BlockPickerScreen extends Screen {
 
 	/** A list row with an item in a slot and a name beside it, as the vanilla Superflat screens draw them. */
 	static void drawRow(GuiGraphicsExtractor graphics, Font font, int x, int y, ItemStack icon, Component name) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 1, y + 1, 18, 18);
+		graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x + 1, y + 1, 18, 18);
 		graphics.fakeItem(icon, x + 2, y + 2);
 		graphics.text(font, name, x + 23, y + 6, 0xFFFFFFFF);
 	}
@@ -103,7 +104,7 @@ final class BlockPickerScreen extends Screen {
 		if (block.asItem() != Items.AIR) {
 			return new ItemStack(block.asItem());
 		}
-		return new ItemStack(block.defaultBlockState().getFluidState().getType().getBucket());
+		return new ItemStack(BuiltInRegistries.ITEM.getValue(block.defaultBlockState().getFluidState().getType().getBucket()));
 	}
 
 	private final class BlockList extends ObjectSelectionList<BlockList.Row> {
@@ -146,7 +147,7 @@ final class BlockPickerScreen extends Screen {
 			}
 
 			@Override
-			public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+			public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
 				drawRow(graphics, BlockPickerScreen.this.font, this.getContentX(), this.getContentY(), icon(this.block), name(this.block));
 			}
 

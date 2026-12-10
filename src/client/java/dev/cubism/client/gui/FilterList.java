@@ -5,11 +5,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
@@ -156,7 +157,7 @@ final class FilterList<T> extends ObjectSelectionList<FilterList<T>.Row> {
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+		public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
 			Font font = FilterList.this.minecraft.font;
 			graphics.text(
 				font, FilterList.this.title.copy().withStyle(ChatFormatting.UNDERLINE), this.getContentX(), this.getContentY() + 4,
@@ -217,13 +218,13 @@ final class FilterList<T> extends ObjectSelectionList<FilterList<T>.Row> {
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+		public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
 			Font font = FilterList.this.minecraft.font;
 			int box = Checkbox.getBoxSize(font);
 			int x = this.getContentX();
 			int y = this.getContentYMiddle();
 			graphics.blitSprite(
-				RenderPipelines.GUI_TEXTURED, this.fixed || FilterList.this.checked().contains(this.item) ? CHECKBOX_SELECTED : CHECKBOX, x, y - box / 2, box, box
+				GuiPipeline.TEXTURED, this.fixed || FilterList.this.checked().contains(this.item) ? CHECKBOX_SELECTED : CHECKBOX, x, y - box / 2, box, box
 			);
 			x += box + 4;
 			ToIntFunction<T> swatches = FilterList.this.swatches;
@@ -270,7 +271,7 @@ final class FilterList<T> extends ObjectSelectionList<FilterList<T>.Row> {
 					lines.add(ids.apply(this.item).copy().withStyle(ChatFormatting.GRAY));
 				}
 				if (!lines.isEmpty()) {
-					graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+					graphics.setComponentTooltipForNextFrame(font, lines, graphics.mouseX(), graphics.mouseY());
 				}
 			}
 		}

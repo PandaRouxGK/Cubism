@@ -13,6 +13,7 @@ import dev.cubism.worldgen.CubeSettings;
 import dev.cubism.worldgen.structure.CubeStructureMap;
 import dev.cubism.worldgen.structure.StructureVerifier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -23,7 +24,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -429,16 +430,16 @@ public class CustomizeCubismScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractBackground(graphics, mouseX, mouseY, a);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
 		// The lists draw their own background and separators. This is the same for the middle column.
 		int side = Math.round(this.width * SIDE_SHARE);
 		int top = this.layout.getHeaderHeight();
 		int height = this.layout.getContentHeight();
 		int middle = this.width - 2 * side;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, LIST_BACKGROUND, side, top, (float) side, (float) top, middle, height, 32, 32);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, Screen.HEADER_SEPARATOR, side, top - 2, 0.0F, 0.0F, middle, 2, 32, 2);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, Screen.FOOTER_SEPARATOR, side, top + height, 0.0F, 0.0F, middle, 2, 32, 2);
+		graphics.blit(GuiPipeline.TEXTURED, LIST_BACKGROUND, side, top, (float) side, (float) top, middle, height, 32, 32);
+		graphics.blit(GuiPipeline.TEXTURED, Screen.HEADER_SEPARATOR, side, top - 2, 0.0F, 0.0F, middle, 2, 32, 2);
+		graphics.blit(GuiPipeline.TEXTURED, Screen.FOOTER_SEPARATOR, side, top + height, 0.0F, 0.0F, middle, 2, 32, 2);
 	}
 
 	@Override
@@ -966,15 +967,15 @@ public class CustomizeCubismScreen extends Screen {
 		// The layer view has the terrain row in place of the climate row: the climate does not change the layers.
 		boolean layerView = this.layers.on();
 		FlatLayers flat = this.settings.flat().orElse(null);
-		this.temperatureSlider.visible = !layerView;
-		this.humiditySlider.visible = !layerView;
-		this.landSlider.visible = !layerView;
+		this.temperatureSlider.setVisible(!layerView);
+		this.humiditySlider.setVisible(!layerView);
+		this.landSlider.setVisible(!layerView);
 		// A flat cube has no sea for the land setting to move.
 		this.landSlider.active = flat == null;
-		this.terrainButton.visible = layerView;
+		this.terrainButton.setVisible(layerView);
 		this.terrainButton.setMessage(Component.translatable(flat == null ? "cubism.customize.terrain.normal" : "cubism.customize.terrain.flat"));
 		for (int i = 0; i < this.bandButtons.length; i++) {
-			this.bandButtons[i].visible = layerView && flat != null;
+			this.bandButtons[i].setVisible(layerView && flat != null);
 			if (flat != null) {
 				this.bandButtons[i].show(flat.band(i));
 			}
