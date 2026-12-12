@@ -90,6 +90,18 @@ public abstract class LevelExtractorMixin {
 		Entity body = camera.entity();
 		Vec3 focus = body == null ? camera.position() : CubeFlight.timeFocus(body, worldPartialTicks);
 		CubeSky.setSurfaceUp(layout, focus);
+		// The sky of 26.4 extracts its state before the sky renderer of the level exists, so the sun, the moon and the
+		// stars of the cube are placed here.
+		if (layout != null && layout.hasSpace()) {
+			this.level.dimensionType().defaultClock().ifPresent(clock -> {
+				net.minecraft.world.clock.ClockInstance instance = this.level.clockManager().getInstance(clock);
+				double ticks = instance.totalTicks() + (instance.isPaused() ? 0.0F : worldPartialTicks * instance.rate());
+				CubeSky.setCelestial(dev.cubism.time.CubeTime.celestial(layout, layout.regionOfX(net.minecraft.util.Mth.floor(camera.position().x)), ticks));
+				CubeSky.extract(this.level, camera.position(), focus, ticks);
+			});
+		} else {
+			CubeSky.setCelestial(null);
+		}
 		if (layout != null) {
 			Vector3f viewUp = new Vector3f(0.0F, 1.0F, 0.0F);
 			if (body != null) {

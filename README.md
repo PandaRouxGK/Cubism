@@ -29,6 +29,7 @@ Voxy and Chunky have no build for 26.4 yet. Cubism still compiles against their 
 ## What is different in 26.4
 
 - **Terrain light.** 26.4 keeps the lightmap of a terrain vertex in two bytes. The face and the weights toward the diagonals no longer fit there, so Cubism cannot tag the terrain light. Terrain near an edge takes the light of the camera face, with no blend toward the next face. Entities, block entities and particles keep their own lightmap of each face. Giving the terrain its blend back is a separate task, see the TODO in `sample_lightmap.glsl`.
+- **Sky and planet.** 26.4 extracts the sky state before it makes the sky renderer of the level, so `SkyRenderer.extractRenderState` never ran. The cube had no frame for the sun, the moon and the stars, and the planet stayed hidden. `LevelExtractor` now sets that frame before the sky draws. From orbit the stars and the planet show again.
 - **Clouds.** 26.4 has no separate OIT cloud pass, so the guard that copied the depth once is gone.
 - **Seam crossing.** Walking over an edge moves the player onto the next face, and the camera turns with it. The server follows the crossing and moves the chunk tickets of the player to the new face: a block placed with `execute at @p run setblock ~ ~5 ~ stone` lands after the crossing, so the server holds the ground under the player.
 - **Structures.** The structures of a chunk are made off the server thread in 26.4, so the starts that fold over an edge are added after that task finishes.
