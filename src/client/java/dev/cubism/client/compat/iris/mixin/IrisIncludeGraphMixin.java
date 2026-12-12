@@ -11,12 +11,17 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Hands every file of a shader pack to {@link CubeShaderPatch} as Iris reads it. */
+	/** Hands every file of a shader pack to {@link CubeShaderPatch} as Iris reads it, and says which pack it is. */
 @Mixin(value = IncludeGraph.class, remap = false)
 public abstract class IrisIncludeGraphMixin {
 	@Inject(method = "readFile", at = @At("RETURN"), cancellable = true)
 	private static void cubism$patch(Path path, CallbackInfoReturnable<String> cir) {
 		cir.setReturnValue(CubeShaderPatch.patch(path, cir.getReturnValue()));
+	}
+
+	@Inject(method = "<init>(Ljava/nio/file/Path;Lcom/google/common/collect/ImmutableList;Z)V", at = @At("HEAD"))
+	private static void cubism$begin(Path root, ImmutableList<AbsolutePackPath> startingPaths, boolean isZip, CallbackInfo ci) {
+		CubeShaderPatch.beginPack(root);
 	}
 
 	@Inject(method = "<init>(Ljava/nio/file/Path;Lcom/google/common/collect/ImmutableList;Z)V", at = @At("RETURN"))

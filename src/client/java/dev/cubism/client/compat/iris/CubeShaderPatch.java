@@ -5,6 +5,7 @@ import dev.cubism.client.compat.sodium.SeamFaces;
 import dev.cubism.client.SeamClient;
 import dev.cubism.client.render.CubeSky;
 import dev.cubism.cube.SeamLayout;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
 import net.irisshaders.iris.api.v0.IrisApi;
@@ -525,12 +526,26 @@ public final class CubeShaderPatch {
 
 	private static boolean pending;
 	private static boolean active;
+	/** Whether the pack that Iris reads has the common root that the helpers go into. See {@link #beginPack}. */
+	private static boolean supported;
 
 	private CubeShaderPatch() {}
 
 	/** True when the shader pack in use took the patch, so it lights with the real sun. */
 	public static boolean active() {
 		return active;
+	}
+
+	/**
+	 * A pack of the family that these edits were written for has {@code lib/common.glsl}, and the helpers of the edits go
+	 * there. A pack of another family, BSL for one, has no such file: the edits of its programs would call functions that
+	 * it never got, and its programs would not compile. Such a pack runs as it is, with the tilted sun that every pack
+	 * gets.
+	 */
+	public static void beginPack(Path root) {
+		pending = false;
+		active = false;
+		supported = Files.exists(root.resolve("lib/common.glsl"));
 	}
 
 	public static boolean packInUse() {
@@ -545,6 +560,9 @@ public final class CubeShaderPatch {
 
 	public static String patch(Path path, String source) {
 		String name = path.toString().replace('\\', '/');
+		if (!supported) {
+			return source;
+		}
 		// The pack is written with Windows line ends, and the edits match on whole lines.
 		source = source.replace("\r\n", "\n");
 		if (name.endsWith(COMMON)) {
