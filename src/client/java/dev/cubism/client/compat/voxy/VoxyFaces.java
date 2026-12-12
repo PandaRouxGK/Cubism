@@ -96,9 +96,35 @@ public final class VoxyFaces {
 			storesOf = system;
 		}
 		if (STORES[face] == null) {
-			STORES[face] = new StreamedBoundStore();
+			STORES[face] = newStore(system);
 		}
 		return STORES[face];
+	}
+
+	/**
+	 * A store for one face. The store of Voxy uploads its section positions through a device buffer that it makes with an
+	 * allocator, and Voxy 0.2.20-beta takes that allocator in its constructor: the one of the store of the render system
+	 * makes a buffer on the backend in use, OpenGL or Vulkan. The earlier Voxy made the buffer itself, so a constructor
+	 * without arguments is used when there is one. Both are read by reflection, so this compiles against either.
+	 */
+	private static StreamedBoundStore newStore(VoxyRenderSystem system) {
+		StreamedBoundStore shared = system.visbleSectionStream;
+		try {
+			for (var constructor : StreamedBoundStore.class.getConstructors()) {
+				if (constructor.getParameterCount() == 1 && shared != null) {
+					var allocator = StreamedBoundStore.class.getDeclaredField("allocator");
+					allocator.setAccessible(true);
+					return (StreamedBoundStore) constructor.newInstance(allocator.get(shared));
+				}
+			}
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			LOGGER.warn("Cubism could not copy the bound store of Voxy: the faces of the cube may show the sections of each other", e);
+		}
+		try {
+			return StreamedBoundStore.class.getDeclaredConstructor().newInstance();
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException("Cubism could not make a bound store for Voxy", e);
+		}
 	}
 
 	public static void free() {
@@ -148,6 +174,12 @@ public final class VoxyFaces {
 	public static String patchShader(String path, String source) {
 		if (source == null) {
 			return null;
+		}
+		// The Vulkan core of Voxy compiles the same sources with shaderc, where a uniform must lie in a block and the
+		// pipeline binds a fixed table of descriptors that the patches below cannot add to. It draws through its own
+		// hook and not the passes that these patches feed, so it takes the sources as they are.
+		if (vulkanBackend()) {
+			return source;
 		}
 		if (path.endsWith("lod/gl46/bindings.glsl")) {
 			return replaceOnce(path, source, "    vec3 cameraSubPos;\n};", "    vec3 cameraSubPos;\n    vec4 cubismRegion;\n    vec4 cubismTies;\n};");
@@ -376,6 +408,16 @@ public final class VoxyFaces {
 			return source;
 		}
 		return text.replace(find, replacement);
+	}
+
+	/** Whether Voxy draws through its Vulkan core instead of its OpenGL one. Read by reflection, so this compiles against either Voxy. */
+	private static boolean vulkanBackend() {
+		try {
+			Class<?> backend = Class.forName("me.cortex.voxy.client.core.backend.VoxyGraphicsBackend");
+			return (boolean) backend.getMethod("usesNativeVulkanRenderer").invoke(null);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return false;
+		}
 	}
 
 	/**
