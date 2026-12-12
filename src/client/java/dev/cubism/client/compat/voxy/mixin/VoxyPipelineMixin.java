@@ -5,15 +5,14 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.cubism.client.compat.voxy.VoxyFaces;
 import me.cortex.voxy.client.core.AbstractRenderPipeline;
 import me.cortex.voxy.client.core.IrisVoxyRenderPipeline;
-import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.rendering.Viewport;
-import me.cortex.voxy.client.core.rendering.hierachical.AsyncNodeManager;
-import me.cortex.voxy.client.core.rendering.hierachical.NodeCleaner;
 import me.cortex.voxy.client.core.rendering.section.backend.AbstractSectionRenderer;
 import org.lwjgl.opengl.GL11C;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import me.cortex.voxy.client.core.rendering.post.FullscreenBlit;
 
 /**
@@ -155,23 +154,16 @@ public abstract class VoxyPipelineMixin {
 		original.call(blit);
 	}
 
-	@WrapOperation(
-		method = "innerPrimaryWork",
-		at = @At(value = "INVOKE", target = "Lme/cortex/voxy/client/core/rendering/hierachical/AsyncNodeManager;tick(Lme/cortex/voxy/client/core/gl/GlBuffer;Lme/cortex/voxy/client/core/rendering/hierachical/NodeCleaner;)V")
-	)
-	private void cubism$tickNodesOnce(AsyncNodeManager manager, GlBuffer nodes, NodeCleaner cleaner, Operation<Void> original) {
-		if (!VoxyFaces.laterFace()) {
-			original.call(manager, nodes, cleaner);
-		}
-	}
-
-	@WrapOperation(
-		method = "innerPrimaryWork",
-		at = @At(value = "INVOKE", target = "Lme/cortex/voxy/client/core/rendering/hierachical/NodeCleaner;tick(Lme/cortex/voxy/client/core/gl/GlBuffer;)V")
-	)
-	private void cubism$tickCleanerOnce(NodeCleaner cleaner, GlBuffer nodes, Operation<Void> original) {
-		if (!VoxyFaces.laterFace()) {
-			original.call(cleaner, nodes);
+	/**
+	 * Only the first face walks the tree, ticks the nodes and the cleaner: the later faces draw the lists that the first
+	 * face built. Voxy used to pass a {@code GlBuffer} to both ticks; newer versions pass their own buffer type, and the
+	 * descriptor of those calls changed with it, so waiting on the calls stopped the mixin from applying. This waits at the
+	 * head of the method that makes the calls instead: its descriptor did not change, so it applies to both.
+	 */
+	@Inject(method = "innerPrimaryWork", at = @At("HEAD"), cancellable = true)
+	private void cubism$workOncePerFrame(Viewport<?> viewport, int depthBuffer, CallbackInfo ci) {
+		if (VoxyFaces.laterFace()) {
+			ci.cancel();
 		}
 	}
 }
