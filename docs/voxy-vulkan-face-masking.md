@@ -40,3 +40,17 @@ de push constants, pas en variable globale : SPIR-V refuse une variable globale 
 - Un accès public aux textures de depth par face, pour que Cubism les lie.
 
 Avec ces trois points, Cubism peut porter ses patches de shader sans changer le fork.
+
+## État dans Cubism (13 décembre 2026)
+
+Le masquage est branché : `VoxyVulkanFace` appelle `renderFrame(..., face + 1)` par réflexion depuis
+`VoxyTerrainRendering.renderOpaque`. `-Dcubism.voxyFaceMask=false` revient à la passe unique.
+
+La preuve est le compteur du fork, pas une image :
+- avec le branchement : 147 575 à 409 920 fragments rejetés par passe, 292 546 dans une session ;
+- sans : aucune ligne `fragments rejected by the mask`.
+
+L'image ne peut pas montrer la différence : le masque ne rejette un pixel que là où le terrain vanilla
+d'une face déjà dessinée est plus proche. Il faut donc la caméra à moins de 192 blocs d'une arête, le
+regard le long de l'arête, et le terrain de la face proche devant les niveaux de détail de la face arrière.
+Une caméra en spectateur au-dessus du centre d'une face ne remplit jamais ces trois conditions.

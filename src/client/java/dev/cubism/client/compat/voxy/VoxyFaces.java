@@ -727,7 +727,7 @@ public final class VoxyFaces {
 				// draws a side only next to an open voxel. With the mirror, a side next to the sea of the next face was hidden
 				// and left a gap along the diagonal. Air is not taken: the sky of the next face starts at the top layer of the
 				// sea of this face, and the sides of that layer showed in steps along the diagonal.
-				BlockState state = known ? level.getBlockState(pos.set(owner[0], owner[1], owner[2]))
+				BlockState state = known ? stateOf(level, pos.set(owner[0], owner[1], owner[2]))
 					: fromVoxy && !Mapper.isAir(voxy.voxel) ? mapper.getBlockStateFromBlockId(Mapper.getBlockId(voxy.voxel)) : Blocks.AIR.defaultBlockState();
 				if (!known) {
 					pos.set(x, y, z);
@@ -885,6 +885,20 @@ public final class VoxyFaces {
 			WorldVoxilizedSectionMipper.mipSection(section, mapper);
 		}
 		return section;
+	}
+
+	/**
+	 * The state at a position, air where the client cannot read it. The client rebuilds the palette of a chunk section on
+	 * its own thread while this fill runs on the ingest thread of Voxy, and a read in that moment throws
+	 * {@code MissingPaletteEntryException}: the job died and Voxy stopped ingesting, which dropped the game to 30 fps.
+	 * The fill of that section is a guess anyway, see below.
+	 */
+	private static BlockState stateOf(ClientLevel level, BlockPos pos) {
+		try {
+			return level.getBlockState(pos);
+		} catch (RuntimeException e) {
+			return Blocks.AIR.defaultBlockState();
+		}
 	}
 
 	private static final ThreadLocal<VoxelizedSection> REFILL = ThreadLocal.withInitial(VoxelizedSection::createEmpty);
