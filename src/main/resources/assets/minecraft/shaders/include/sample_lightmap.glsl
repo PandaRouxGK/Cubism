@@ -11,6 +11,9 @@ vec4 cubism_row(sampler2D lightMap, vec2 coord, int slot, int maps) {
 
 // Cubism: the terrain of 26.4 packs the lightmap as two bytes in RG8_UNORM, so the bits that named the face are gone.
 // The terrain keeps the light of the face of the camera, its own row of the atlas.
+// TODO: give the terrain back the light of each face and the blend toward the diagonals. 26.4 reads the lightmap of a
+// terrain vertex from two bytes, so this needs a lightmap atlas of the faces that the terrain shader can pick from
+// another source than the vertex bits, such as a vertex attribute. That work is separate from the 26.4 port.
 vec4 sample_lightmap(sampler2D lightMap, vec2 uv) {
     int maps = max(textureSize(lightMap, 0).y / 16, 1);
     return cubism_row(lightMap, clamp(uv + 0.5 / 16.0, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0, maps);

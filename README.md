@@ -28,10 +28,14 @@ Voxy and Chunky have no build for 26.4 yet. Cubism still compiles against their 
 
 ## What is different in 26.4
 
-- **Terrain light.** 26.4 keeps the lightmap of a terrain vertex in two bytes. The face and the weights toward the diagonals no longer fit there, so Cubism cannot tag the terrain light. Terrain near an edge takes the light of the camera face, with no blend toward the next face. Entities, block entities and particles keep their own lightmap of each face.
+- **Terrain light.** 26.4 keeps the lightmap of a terrain vertex in two bytes. The face and the weights toward the diagonals no longer fit there, so Cubism cannot tag the terrain light. Terrain near an edge takes the light of the camera face, with no blend toward the next face. Entities, block entities and particles keep their own lightmap of each face. Giving the terrain its blend back is a separate task, see the TODO in `sample_lightmap.glsl`.
 - **Clouds.** 26.4 has no separate OIT cloud pass, so the guard that copied the depth once is gone.
-- **Seam crossing.** Walking over an edge moves the player onto the next face, and the camera turns with it. In a test world the server then reported the chunk of the arrival point as not loaded (`execute if loaded` and `setblock` say "That position is not loaded"), so the player stood in an area that only the client had. This needs a fix before 26.4 can be released.
+- **Seam crossing.** Walking over an edge moves the player onto the next face, and the camera turns with it. The server follows the crossing and moves the chunk tickets of the player to the new face: a block placed with `execute at @p run setblock ~ ~5 ~ stone` lands after the crossing, so the server holds the ground under the player.
 - **Structures.** The structures of a chunk are made off the server thread in 26.4, so the starts that fold over an edge are added after that task finishes.
+
+A world that uses the Cubism world type counts as experimental. Minecraft asks "These settings are experimental and could one day stop working. Do you wish to proceed?" when you create such a world, and again when you open one that is already saved. Click **Yes**; a tool that drives only the world list cannot dismiss that screen, because the screen is a warning, not a list.
+
+**Commands address the cube, not the storage.** In a cube world, `/setblock 700 80 0` means cube x 700, which is off the face, so the command reports "That position is not loaded" or edits the region above the cube. Use `execute at @p run setblock ~ ~5 ~ stone` to reach the blocks under the player.
 
 If you find a problem with another mod, open an issue. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
