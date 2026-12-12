@@ -410,11 +410,12 @@ public final class CubeDensityFunctions {
 		SamplerContext ctx, DensityBuffer buffer, DensityVolume volume, int centerY, double r, int rounding, SurfaceCache cache, SurfaceValue value
 	) {
 		double[] surface = new double[3];
+		// The same order as the volume indexes its cells, with Y innermost: x, then z, then y.
 		int index = 0;
-		for (int z = 0; z < volume.sizeZ(); z++) {
-			int blockZ = volume.blockZ(z);
-			for (int x = 0; x < volume.sizeX(); x++) {
-				int blockX = volume.blockX(x);
+		for (int x = 0; x < volume.sizeX(); x++) {
+			int blockX = volume.blockX(x);
+			for (int z = 0; z < volume.sizeZ(); z++) {
+				int blockZ = volume.blockZ(z);
 				for (int y = 0; y < volume.sizeY(); y++) {
 					int blockY = volume.blockY(y);
 					CubePlanetMath.roundedCubeSurfacePoint(blockX, blockY - centerY, blockZ, r, rounding, surface);
