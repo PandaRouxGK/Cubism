@@ -15,6 +15,7 @@
 		"VoxySectionManagerMixin",
 		"VoxySectionRendererMixin",
 		"VoxyShaderLoaderMixin",
+		"VoxyTerrainRenderingMixin",
 		"VoxyViewportSelectorMixin"
 	],
 	"injectors": {
