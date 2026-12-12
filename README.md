@@ -33,6 +33,8 @@ Voxy and Chunky have no build for 26.4 yet. Cubism still compiles against their 
 - **Clouds.** 26.4 has no separate OIT cloud pass, so the guard that copied the depth once is gone.
 - **Seam crossing.** Walking over an edge moves the player onto the next face, and the camera turns with it. The server follows the crossing and moves the chunk tickets of the player to the new face: a block placed with `execute at @p run setblock ~ ~5 ~ stone` lands after the crossing, so the server holds the ground under the player.
 - **Structures.** The structures of a chunk are made off the server thread in 26.4, so the starts that fold over an edge are added after that task finishes.
+- **Sodium.** Sodium 0.9 moved the layouts of its terrain shaders to `SodiumTerrainPipelines` and dropped the sampler argument of `drawChunkLayer`. The compat code follows both.
+- **Shader packs.** With Iris, the programs of the pack draw the sky, the space, the stars and the planet of the cube, from the patches of `CubeShaderPatch` and the planet texture that `IrisShaderPackMixin` binds. The mesh of `PlanetView` stays out in that path. Terrain, the seam and the crossing work with a pack as they do without one.
 
 A world that uses the Cubism world type counts as experimental. Minecraft asks "These settings are experimental and could one day stop working. Do you wish to proceed?" when you create such a world, and again when you open one that is already saved. Click **Yes**; a tool that drives only the world list cannot dismiss that screen, because the screen is a warning, not a list.
 

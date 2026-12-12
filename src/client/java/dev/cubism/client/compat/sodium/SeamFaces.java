@@ -5,7 +5,6 @@ import dev.cubism.client.compat.iris.IrisLink;
 import dev.cubism.client.compat.voxy.VoxyFaces;
 
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.textures.GpuSampler;
 import dev.cubism.client.SeamClient;
 import dev.cubism.client.compat.sodium.mixin.ViewportAccessor;
 import dev.cubism.cube.SeamLayout;
@@ -341,7 +340,7 @@ public final class SeamFaces {
 		}
 	}
 
-	public static void draw(RenderPass renderPass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices, GpuSampler sampler,
+	public static void draw(RenderPass renderPass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices,
 		@Nullable OitStage stage, FogParameters fog, boolean sorting) {
 		// The shadow pass needs them too: the pack lays the water caustics out on the world x and z of each shadow vertex.
 		boolean faceUniforms = SeamClient.IRIS;

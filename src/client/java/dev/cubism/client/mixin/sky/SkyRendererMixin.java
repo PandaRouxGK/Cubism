@@ -4,20 +4,16 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.cubism.client.SeamClient;
 import dev.cubism.client.render.CubeSky;
 import dev.cubism.client.compat.iris.CubeShaderPatch;
-import dev.cubism.client.compat.iris.IrisLink;
 import dev.cubism.time.CubeTime;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SkyRenderer;
-import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.clock.ClockInstance;
@@ -35,9 +31,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Places the sun, moon and stars where the one sun of the cube stands in the sky of the camera face. Vanilla turns them
@@ -66,8 +60,8 @@ public abstract class SkyRendererMixin {
 	}
 
 	/**
-	 * The planet draws after the sun and the moon, so that it hides them when they are behind it. It also draws with a
-	 * shader pack, after the sky pass, and the mesh writes no depth, so the pack keeps it as the color of the sky.
+	 * The planet draws after the sun and the moon, so that it hides them when they are behind it. The mesh writes no depth,
+	 * so the sky keeps it as its own color. A shader pack draws the planet itself from the planet texture, see CubeShaderPatch.
 	 */
 	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSunMoonAndStars(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/blaze3d/vertex/PoseStack;FFFLnet/minecraft/world/level/MoonPhase;FF)V"))
 	private void cubism$planetOverSun(
@@ -76,26 +70,9 @@ public abstract class SkyRendererMixin {
 	) {
 		original.call(renderer, renderPass, poseStack, sunAngle, moonAngle, starAngle, moonPhase, rainBrightness, starBrightness);
 		if (CubeSky.celestial() != null && CubeSky.active() && !(SeamClient.IRIS && CubeShaderPatch.packInUse())) {
-			// The pipelines of the planet carry no color format of their own; the sky pass is RGBA8.
+			// A pack draws the planet itself, in the passes of its own programs and from the planet texture that the patch of
+			// its shaders binds, so the mesh stays out there.
 			CubeSky.renderPlanet(renderPass, GpuFormat.RGBA8_UNORM);
-		}
-	}
-
-	@Inject(method = "render", at = @At("RETURN"))
-	private void cubism$planetWithPack(CallbackInfo ci) {
-		if (CubeSky.celestial() == null || !CubeSky.active() || !SeamClient.IRIS || !CubeShaderPatch.packInUse()) {
-			return;
-		}
-		GpuTextureView color = IrisLink.skyColor();
-		if (color == null) {
-			return;
-		}
-		// The mesh of the planet writes no depth, so the pass needs no depth buffer of the pack.
-		try (RenderPass renderPass = RenderSystem.getDevice()
-				.createCommandEncoder()
-				.createRenderPass(() -> "Cube planet", RenderPassLayouts.COLOR_ONLY, color)) {
-			RenderSystem.bindDefaultUniforms(renderPass);
-			CubeSky.renderPlanet(renderPass, color.texture().getFormat());
 		}
 	}
 
