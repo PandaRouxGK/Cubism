@@ -157,7 +157,7 @@ public final class FaceLightmaps {
 		if (height >= FaceLightBlend.WIDTH || neighbor(layout, face, side) < 0) {
 			return 0;
 		}
-		return (int) Math.round((1.0 - Mth.clamp(height / FaceLightBlend.WIDTH, 0.0, 1.0)) * WEIGHT_STEPS);
+		return (int) Math.round((1.0 - Math.clamp(height / FaceLightBlend.WIDTH, 0.0, 1.0)) * WEIGHT_STEPS);
 	}
 
 	/** The rows of {@link #stacked} where the lightmap of a face goes: its own, and the side of each face it is across. */

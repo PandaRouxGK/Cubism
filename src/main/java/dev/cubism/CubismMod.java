@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import dev.cubism.debug.StructureAudit;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Holder;
@@ -98,7 +99,7 @@ public class CubismMod implements ModInitializer {
 		CubeNetworking.register();
 		if (StructureAudit.ENABLED) {
 			CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(
-				Commands.literal("cubeaudit").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				Commands.literal("cubeaudit").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 					.executes(command -> StructureAudit.print(command.getSource()))
 					.then(Commands.literal("reset").executes(command -> {
 						StructureAudit.reset();

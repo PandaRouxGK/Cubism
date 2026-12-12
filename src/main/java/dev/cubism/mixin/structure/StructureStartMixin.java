@@ -10,6 +10,7 @@ import dev.cubism.worldgen.structure.StartClip;
 import dev.cubism.worldgen.structure.WholeRooms;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
@@ -133,9 +134,9 @@ public abstract class StructureStartMixin implements StartClip {
 		return tag;
 	}
 
-	@ModifyReturnValue(method = "loadStaticStart", at = @At("RETURN"))
+	@ModifyReturnValue(method = "load", at = @At("RETURN"))
 	private static @Nullable StructureStart cubism$loadClip(
-		@Nullable StructureStart start, StructurePieceSerializationContext context, CompoundTag tag, long seed
+		@Nullable StructureStart start, StructurePieceSerializationContext context, CompoundTag tag, long seed, Structure structure
 	) {
 		if (start != null) {
 			tag.getIntArray(CLIP_TAG).filter(box -> box.length == 6).ifPresent(box ->

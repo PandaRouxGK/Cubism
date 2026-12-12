@@ -13,7 +13,7 @@ Check out our [wiki](https://github.com/CoolpickB/Cubism/wiki)!
 
 ## Requirements
 
-- Minecraft 26.3
+- Minecraft 26.4
 - Fabric Loader 0.20.1 or later
 - Fabric API
 - Java 25
@@ -23,6 +23,15 @@ To play, select the **Cubism** world type when you create a world. The mod must 
 ## Mod support
 
 Cubism works with Sodium, Iris, Voxy, Lithium, Chunky and more. The [Mod Support](https://github.com/CoolpickB/Cubism/wiki/Mod-Support) page of the wiki lists each mod and its limits.
+
+Voxy and Chunky have no build for 26.4 yet. Cubism still compiles against their 26.3 builds, and the support for them is not tested in 26.4.
+
+## What is different in 26.4
+
+- **Terrain light.** 26.4 keeps the lightmap of a terrain vertex in two bytes. The face and the weights toward the diagonals no longer fit there, so Cubism cannot tag the terrain light. Terrain near an edge takes the light of the camera face, with no blend toward the next face. Entities, block entities and particles keep their own lightmap of each face.
+- **Clouds.** 26.4 has no separate OIT cloud pass, so the guard that copied the depth once is gone.
+- **Seam crossing.** Walking over an edge moves the player onto the next face, and the camera turns with it. In a test world the server then reported the chunk of the arrival point as not loaded (`execute if loaded` and `setblock` say "That position is not loaded"), so the player stood in an area that only the client had. This needs a fix before 26.4 can be released.
+- **Structures.** The structures of a chunk are made off the server thread in 26.4, so the starts that fold over an edge are added after that task finishes.
 
 If you find a problem with another mod, open an issue. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

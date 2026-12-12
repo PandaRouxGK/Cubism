@@ -9,6 +9,13 @@ vec4 cubism_row(sampler2D lightMap, vec2 coord, int slot, int maps) {
     return texture(lightMap, vec2(coord.x, (coord.y + float(min(slot, maps - 1))) / float(maps)));
 }
 
+// Cubism: the terrain of 26.4 packs the lightmap as two bytes in RG8_UNORM, so the bits that named the face are gone.
+// The terrain keeps the light of the face of the camera, its own row of the atlas.
+vec4 sample_lightmap(sampler2D lightMap, vec2 uv) {
+    int maps = max(textureSize(lightMap, 0).y / 16, 1);
+    return cubism_row(lightMap, clamp(uv + 0.5 / 16.0, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0, maps);
+}
+
 vec4 sample_lightmap(sampler2D lightMap, ivec2 uv) {
     vec2 coord = clamp(((uv & 0xFF) / 256.0) + 0.5 / 16.0, vec2(0.5 / 16.0), vec2(15.5 / 16.0));
     int maps = textureSize(lightMap, 0).y / 16;

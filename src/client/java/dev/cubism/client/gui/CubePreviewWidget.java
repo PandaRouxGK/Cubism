@@ -4,7 +4,6 @@ import dev.cubism.worldgen.FlatLayers;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.cubism.worldgen.CubeBiomeMap;
 import dev.cubism.core.CoreCavern;
 import dev.cubism.cube.CubePlanetMath;
@@ -12,13 +11,14 @@ import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
@@ -44,6 +44,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -58,6 +59,10 @@ import java.util.function.Function;
  * The octant is mined out like a block when the view opens, and put back when it closes.
  */
 final class CubePreviewWidget extends AbstractWidget {
+	/** The GUI keeps its render state private in 26.4, see {@link dev.cubism.client.mixin.gui.GuiGraphicsExtractorAccessor}. */
+	private static GuiRenderState cubism$guiRenderState(GuiGraphicsExtractor graphics) {
+		return ((dev.cubism.client.mixin.gui.GuiGraphicsExtractorAccessor) (Object) graphics).cubism$guiRenderState();
+	}
 	private static final float TURN_PER_MS = 0.0003F;
 	/** After a drag, the cube stays still this long before it turns again. */
 	private static final long PAUSE_AFTER_DRAG_MS = 3000L;
@@ -284,14 +289,14 @@ final class CubePreviewWidget extends AbstractWidget {
 		this.draggedRing = -1;
 		if (!cutaway) {
 			if (this.mined >= 1.0F) {
-				playSound(SoundEvents.STONE_PLACE, 0.8F);
+				playSound(SoundEvents.STONE.placeSound(), 0.8F);
 			}
 			this.mined = 0.0F;
 		}
 	}
 
-	private static void playSound(SoundEvent sound, float pitch) {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, 0.5F));
+	private static void playSound(Optional<Holder<SoundEvent>> sound, float pitch) {
+		sound.ifPresent(holder -> Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(holder, pitch, 0.5F)));
 	}
 
 	/** The radius of the cube and the depths of its layers, in blocks, that the layer view shows. */
@@ -334,7 +339,9 @@ final class CubePreviewWidget extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		long now = Util.getMillis();
 		this.advance(now, this.lastFrame == 0L ? 0L : Math.min(now - this.lastFrame, 100L));
 		this.lastFrame = now;
@@ -399,12 +406,11 @@ final class CubePreviewWidget extends AbstractWidget {
 			}
 		}
 		ScreenRectangle area = new ScreenRectangle(this.getX(), this.getY(), this.width, this.height);
-		ScreenRectangle scissor = graphics.scissorStack.peek();
-		graphics.guiRenderState.addGuiElement(new QuadsRenderState(
-			new Matrix3x2f(graphics.pose()), quads, colors, count, scissor, scissor != null ? scissor.intersection(area) : area
+		cubism$guiRenderState(graphics).addGuiElement(new QuadsRenderState(
+			new Matrix3x2f(graphics.pose()), quads, colors, count, null, area
 		));
 		if (this.mined > 0.0F && this.mined < 1.0F) {
-			this.extractCracks(graphics, view, scissor != null ? scissor.intersection(area) : area);
+			this.extractCracks(graphics, view, area);
 		}
 		if (cut) {
 			this.extractRingLabels(graphics, view, hoveredRing);
@@ -539,10 +545,9 @@ final class CubePreviewWidget extends AbstractWidget {
 				}
 			}
 		}
-		ScreenRectangle scissor = graphics.scissorStack.peek();
 		var texture = Minecraft.getInstance().getTextureManager().getTexture(CRACKS[stage]);
-		graphics.guiRenderState.addGuiElement(new CrackRenderState(
-			new Matrix3x2f(graphics.pose()), Arrays.copyOf(quads, count * 8), Arrays.copyOf(uvs, count * 8), TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler()), scissor, bounds
+		cubism$guiRenderState(graphics).addGuiElement(new CrackRenderState(
+			new Matrix3x2f(graphics.pose()), Arrays.copyOf(quads, count * 8), Arrays.copyOf(uvs, count * 8), TextureSetup.singleTexture(texture.textureView(), texture.sampler()), null, bounds
 		));
 	}
 
@@ -740,8 +745,8 @@ final class CubePreviewWidget extends AbstractWidget {
 	/** The index of the surface cell of a face that holds a point on the face plane, clamped to the face. */
 	private static int surfaceCell(int face, int side, Vector3f p) {
 		Vec3i[] axes = CubeBiomeMap.axes(face);
-		int s = Mth.clamp(Mth.floor((p.dot(vector(axes[0])) + 1.0F) * side / 2.0F), 0, side - 1);
-		int t = Mth.clamp(Mth.floor((p.dot(vector(axes[1])) + 1.0F) * side / 2.0F), 0, side - 1);
+		int s = Math.clamp(Mth.floor((p.dot(vector(axes[0])) + 1.0F) * side / 2.0F), 0, side - 1);
+		int t = Math.clamp(Mth.floor((p.dot(vector(axes[1])) + 1.0F) * side / 2.0F), 0, side - 1);
 		return s * side + t;
 	}
 
@@ -815,7 +820,7 @@ final class CubePreviewWidget extends AbstractWidget {
 		float ay = points[2 * a + 1];
 		float bx = points[2 * b] - ax;
 		float by = points[2 * b + 1] - ay;
-		float t = Mth.clamp(((x - ax) * bx + (y - ay) * by) / Math.max(1.0E-6F, bx * bx + by * by), 0.0F, 1.0F);
+		float t = Math.clamp(((x - ax) * bx + (y - ay) * by) / Math.max(1.0E-6F, bx * bx + by * by), 0.0F, 1.0F);
 		float dx = x - (ax + t * bx);
 		float dy = y - (ay + t * by);
 		return Mth.sqrt(dx * dx + dy * dy);
@@ -912,8 +917,8 @@ final class CubePreviewWidget extends AbstractWidget {
 			Vector3f p = view.transform(new Vector3f(axis).mul(LABEL_HEIGHT));
 			float k = scale / (EYE_DISTANCE - p.z);
 			int half = font.width(DIRECTION_LABELS[i]) / 2;
-			int x = Mth.clamp(Math.round(cx + p.x * k), this.getX() + half + 2, this.getX() + this.width - half - 2);
-			int y = Mth.clamp(Math.round(cy - p.y * k) - 4, this.getY() + 2, this.getY() + this.height - 14);
+			int x = Math.clamp(Math.round(cx + p.x * k), this.getX() + half + 2, this.getX() + this.width - half - 2);
+			int y = Math.clamp(Math.round(cy - p.y * k) - 4, this.getY() + 2, this.getY() + this.height - 14);
 			if (i == hovered) {
 				graphics.fill(x - half, y + 9, x + half, y + 10, color);
 			}
@@ -947,15 +952,15 @@ final class CubePreviewWidget extends AbstractWidget {
 
 	/** Moves the cube by one frame: a thrown spin, or its own turn after a pause, from the orientation it is in. */
 	private void advance(long now, long dt) {
-		this.cutBlend = Mth.clamp(this.cutBlend + (this.cutaway ? dt : -dt) / CUT_TURN_MS, 0.0F, 1.0F);
+		this.cutBlend = Math.clamp(this.cutBlend + (this.cutaway ? dt : -dt) / CUT_TURN_MS, 0.0F, 1.0F);
 		if (this.cutaway && this.cutBlend >= MINE_FROM_TURN && this.mined < 1.0F) {
 			int before = (int) (this.mined * CRACK_STAGES);
 			this.mined = Math.min(1.0F, this.mined + dt / MINE_MS);
 			int after = (int) (this.mined * CRACK_STAGES);
 			if (this.mined >= 1.0F) {
-				playSound(SoundEvents.STONE_BREAK, 0.8F);
+				playSound(SoundEvents.STONE.breakSound(), 0.8F);
 			} else if (after != before && after % 2 == 0) {
-				playSound(SoundEvents.STONE_HIT, 0.5F);
+				playSound(SoundEvents.STONE.hitSound(), 0.5F);
 			}
 		}
 		if (this.cutaway || this.cutBlend > 0.0F) {
@@ -1153,7 +1158,7 @@ final class CubePreviewWidget extends AbstractWidget {
 		if (ring < 0) {
 			return false;
 		}
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.2F));
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6F, 0.2F));
 		int deepslate = ring == 0 ? this.defaultDeepslateDepth : this.deepslateDepth;
 		int core = ring == 1 ? this.defaultCoreDepth : this.coreDepth;
 		this.layerListener.layersChanged(deepslate, core);
@@ -1167,7 +1172,7 @@ final class CubePreviewWidget extends AbstractWidget {
 		int label = this.cutaway ? -1 : this.labelAt(event.x(), event.y());
 		this.labelPressed = label >= 0;
 		if (this.labelPressed) {
-			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.2F));
+			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6F, 0.2F));
 			if (this.faceListener != null) {
 				this.faceListener.faceClicked(LABEL_FACES[label] == this.selectedFace ? null : LABEL_FACES[label]);
 			}
@@ -1269,9 +1274,9 @@ final class CubePreviewWidget extends AbstractWidget {
 		}
 		int deepest = Math.min(this.radiusBlocks - 1, CubePlanetMath.MAX_CRUST_DEPTH);
 		if (this.draggedRing == 0) {
-			this.deepslateDepth = Mth.clamp(depth, 1, this.coreDepth - 1);
+			this.deepslateDepth = Math.clamp(depth, 1, this.coreDepth - 1);
 		} else {
-			this.coreDepth = Mth.clamp(depth, this.deepslateDepth + 1, deepest);
+			this.coreDepth = Math.clamp(depth, this.deepslateDepth + 1, deepest);
 		}
 	}
 
@@ -1306,8 +1311,8 @@ final class CubePreviewWidget extends AbstractWidget {
 		}
 
 		@Override
-		public RenderPipeline pipeline() {
-			return RenderPipelines.GUI_TEXTURED;
+		public GuiPipeline pipeline() {
+			return GuiPipeline.TEXTURED;
 		}
 	}
 
@@ -1325,8 +1330,8 @@ final class CubePreviewWidget extends AbstractWidget {
 		}
 
 		@Override
-		public RenderPipeline pipeline() {
-			return RenderPipelines.GUI;
+		public GuiPipeline pipeline() {
+			return GuiPipeline.DEFAULT;
 		}
 
 		@Override

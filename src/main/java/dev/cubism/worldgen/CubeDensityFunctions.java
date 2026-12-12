@@ -10,6 +10,7 @@ import net.minecraft.util.Interval;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.Noises;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
@@ -226,8 +227,8 @@ public final class CubeDensityFunctions {
 
 		if (fn instanceof GradientFunction gf && gf.axis() == Direction.Axis.Y) {
 			return new CubeRadialGradientFunction(
-				gf.fromCoordinate(),
-				gf.toCoordinate(),
+				cubism$coordinateY(gf.fromCoordinate()),
+				cubism$coordinateY(gf.toCoordinate()),
 				gf.fromValue(),
 				gf.toValue(),
 				centerY,
@@ -236,12 +237,24 @@ public final class CubeDensityFunctions {
 				innerBedrockRadius,
 				deepslateDepth,
 				rounding,
-				squareFloor && Math.max(gf.fromCoordinate(), gf.toCoordinate()) <= SQUARE_FLOOR_TOP,
+				squareFloor && Math.max(cubism$coordinateY(gf.fromCoordinate()), cubism$coordinateY(gf.toCoordinate())) <= SQUARE_FLOOR_TOP,
 				gf.range()
 			);
 		}
 
 		return fn;
+	}
+
+	/**
+	 * The Y of a coordinate of a gradient function in the vanilla overworld, whose heights are the ones of its data. A
+	 * coordinate that is not a plain Y reads as the highest one, so that such a gradient never takes the square floor.
+	 */
+	private static int cubism$coordinateY(GradientFunction.Coordinate coordinate) {
+		return switch (coordinate) {
+			case GradientFunction.Coordinate.Absolute absolute -> absolute.coordinate();
+			case GradientFunction.Coordinate.YAnchor anchor -> anchor.anchor().resolveY(VANILLA_CONTEXT);
+			default -> Integer.MAX_VALUE;
+		};
 	}
 
 	/** The height above the square cube along the axis of the face, which is the height in storage. */
@@ -255,6 +268,10 @@ public final class CubeDensityFunctions {
 	 * keeps the ground at the bedrock, and the roof still bends over each edge.
 	 */
 	private static final int SQUARE_FLOOR_TOP = 64;
+	/** The heights that the anchors of the vanilla overworld data resolve to. */
+	private static final VerticalAnchor.Context VANILLA_CONTEXT = new VerticalAnchor.Context(
+		VanillaHeights.MIN_Y, VanillaHeights.TOP_Y - VanillaHeights.MIN_Y + 1, VanillaHeights.SEA_LEVEL
+	);
 
 	public enum ShiftAxis {
 		X, Y, Z
@@ -450,7 +467,7 @@ public final class CubeDensityFunctions {
 		// The distance to the nearest edge, along the face: the largest coordinate is the face axis, the next is the edge.
 		double second = Math.max(Math.min(ax, ay), Math.min(Math.max(ax, ay), az));
 		double width = rounding + EDGE_LAND_WIDTH;
-		double t = Mth.clamp(1.0 - (r - second) / width, 0.0, 1.0);
+		double t = Math.clamp(1.0 - (r - second) / width, 0.0, 1.0);
 		return (float) (EDGE_LAND_BIAS * t * t * (3.0 - 2.0 * t));
 	}
 
@@ -550,7 +567,7 @@ public final class CubeDensityFunctions {
 				public float sampleValue(SamplerContext ctx, int x, int y, int z) {
 					int dy = y - cy;
 					double k = scale * half / Math.max(1, Math.max(Math.abs(x), Math.max(Math.abs(dy), Math.abs(z))));
-					float patch = Mth.clamp((float) ((noise.get(x * k, dy * k, z * k) - PATCH_THRESHOLD) / PATCH_FADE), 0.0f, 1.0f);
+					float patch = Math.clamp((float) ((noise.get(x * k, dy * k, z * k) - PATCH_THRESHOLD) / PATCH_FADE), 0.0f, 1.0f);
 					return solid + patch * (PATCH_DENSITY - solid);
 				}
 			};
@@ -620,7 +637,7 @@ public final class CubeDensityFunctions {
 						: height <= -core ? surface - 128.0f
 						: surface - CubePlanetMath.vanillaDepth(-height, deepslate, core);
 
-					float t = Mth.clamp((vanillaY - fromC) * invSpan, 0.0f, 1.0f);
+					float t = Math.clamp((vanillaY - fromC) * invSpan, 0.0f, 1.0f);
 					return fromV + t * deltaV;
 				}
 			};

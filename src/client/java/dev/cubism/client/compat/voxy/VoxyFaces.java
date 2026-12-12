@@ -352,7 +352,21 @@ public final class VoxyFaces {
 
 	private static void bindUnit(int unit, com.mojang.renderpearl.api.textures.GpuTextureView view, int sampler) {
 		GL45C.glBindSampler(unit, sampler);
-		GL45C.glBindTextureUnit(unit, ((com.mojang.renderpearl.backend.opengl.GlTexture) view.texture()).glId());
+		GL45C.glBindTextureUnit(unit, cubism$glId(view.texture()));
+	}
+
+	/**
+	 * The texture class of the OpenGL backend is not public, so its GL name is read by reflection. Voxy draws with raw GL
+	 * calls, which only exist on that backend; on Vulkan the call fails and the lightmaps stay as Voxy bound them.
+	 */
+	private static int cubism$glId(com.mojang.renderpearl.api.textures.GpuTexture texture) {
+		try {
+			java.lang.reflect.Method glId = texture.getClass().getMethod("glId");
+			glId.setAccessible(true);
+			return (int) glId.invoke(texture);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return -1;
+		}
 	}
 
 	private static String replaceOnce(String path, String source, String find, String replacement) {

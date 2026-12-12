@@ -35,8 +35,8 @@ public abstract class WorldTabMixin extends GridLayoutTab {
 	@Unique private boolean cubism$seedHidden;
 	@Unique private @Nullable ScreenRectangle cubism$rectangle;
 
-	private WorldTabMixin(Component title) {
-		super(title);
+	private WorldTabMixin() {
+		super();
 	}
 
 	@WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/layouts/CommonLayouts;labeledElement(Lnet/minecraft/client/gui/Font;Lnet/minecraft/client/gui/layouts/LayoutElement;Lnet/minecraft/network/chat/Component;)Lnet/minecraft/client/gui/layouts/Layout;"))
@@ -48,7 +48,7 @@ public abstract class WorldTabMixin extends GridLayoutTab {
 			boolean visible = preset == null || !preset.is(CubismMod.CUBE_PRESET);
 			seedRow.visitWidgets(widget -> {
 				if (widget instanceof AbstractWidget w) {
-					w.visible = visible;
+					w.setVisible(visible);
 				}
 			});
 			if (this.cubism$seedHidden != !visible) {

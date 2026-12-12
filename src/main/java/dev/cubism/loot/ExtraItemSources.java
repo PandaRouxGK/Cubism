@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.item.trading.TradeSet;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 /**
@@ -48,6 +49,16 @@ public final class ExtraItemSources {
 		@Override
 		public boolean test(LootContext context) {
 			return enabled(context.getLevel());
+		}
+
+		/** The setting of a world is not known here, so the condition is not constant. */
+		@Override
+		public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+			return null;
+		}
+
+		@Override
+		public void validate(ValidationContext context) {
 		}
 	}
 

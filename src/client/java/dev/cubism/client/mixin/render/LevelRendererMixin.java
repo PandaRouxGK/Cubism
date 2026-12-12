@@ -19,8 +19,8 @@ import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
-import net.minecraft.client.renderer.oit.OitRenderPassProvider;
 import net.minecraft.client.renderer.oit.OitStage;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -44,6 +44,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LevelRendererMixin {
 	@Shadow @Final private LevelRenderState levelRenderState;
 
+	/**
+	 * The main pass of the frame graph prepares the vanilla draws, in the lambda of its pass. The seam draws are prepared
+	 * next to them, with the same matrices.
+	 */
 	@WrapOperation(
 		method = "render",
 		at = {
@@ -66,47 +70,53 @@ public abstract class LevelRendererMixin {
 
 	@WrapOperation(
 		method = {"executeSolid", "executeClassicTransparency"},
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Z)V")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;ZZ)V")
 	)
 	private void cubism$renderSeamGroup(
-		ChunkSectionsToRender draws, ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView atlas, boolean wireframe,
-		Operation<Void> original
+		ChunkSectionsToRender draws, ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView atlas,
+		ChunkSectionsToRender.ImprovedFogTextures fog, boolean wireframe, boolean hasWaterMask, Operation<Void> original
 	) {
 		// The other faces draw their water before the camera face, which is nearest, so that its water does not hide theirs.
 		boolean translucent = group == ChunkSectionLayerGroup.TRANSLUCENT;
 		if (!translucent) {
-			original.call(draws, group, pass, sampler, atlas, wireframe);
+			original.call(draws, group, pass, sampler, atlas, fog, wireframe, hasWaterMask);
 		}
 		if (!SeamRenderer.frameDraws.isEmpty()) {
 			for (SeamRenderer.SeamDraw seam : SeamRenderer.frameDraws) {
 				pass.setUniform("Globals", seam.globals());
-				original.call(seam.sections(), group, pass, sampler, atlas, wireframe);
+				original.call(seam.sections(), group, pass, sampler, atlas, fog, wireframe, hasWaterMask);
 			}
 			pass.setUniform("Globals", RenderSystem.getGlobalSettingsUniform());
 		}
 		if (translucent) {
-			original.call(draws, group, pass, sampler, atlas, wireframe);
+			original.call(draws, group, pass, sampler, atlas, fog, wireframe, hasWaterMask);
 		}
 	}
 
 	@WrapOperation(
 		method = "executeOit",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderOit(Lcom/mojang/renderpearl/api/textures/GpuSampler;Lnet/minecraft/client/renderer/oit/OitStage;Lnet/minecraft/client/renderer/oit/OitRenderPassProvider$Parameters;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderLayers([Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;ZLnet/minecraft/client/renderer/oit/OitStage;Z)V")
 	)
 	private void cubism$renderSeamOit(
-		ChunkSectionsToRender draws, GpuSampler sampler, OitStage stage, OitRenderPassProvider.Parameters params, GpuTextureView atlas,
-		GpuTextureView lightmap, Operation<Void> original
+		ChunkSectionsToRender draws, ChunkSectionLayer[] layers, GpuSampler sampler, RenderPass pass, GpuTextureView atlas,
+		GpuTextureView lightmap, ChunkSectionsToRender.ImprovedFogTextures fog, boolean wireframe, OitStage stage, boolean hasWaterMask,
+		Operation<Void> original
 	) {
-		original.call(draws, sampler, stage, params, atlas, lightmap);
+		original.call(draws, layers, sampler, pass, atlas, lightmap, fog, wireframe, stage, hasWaterMask);
+		if (SeamRenderer.frameDraws.isEmpty()) {
+			return;
+		}
+		// The whole stage is one render pass, which keeps the uniforms that the init of the pass bound.
 		GpuBuffer vanilla = RenderSystem.getGlobalSettingsUniform();
-		// Each stage opens a pass of its own, which binds the global uniforms of RenderSystem.
 		try {
 			for (SeamRenderer.SeamDraw seam : SeamRenderer.frameDraws) {
 				RenderSystem.setGlobalSettingsUniform(seam.globals());
-				original.call(seam.sections(), sampler, stage, params, atlas, lightmap);
+				pass.setUniform("Globals", seam.globals());
+				original.call(seam.sections(), layers, sampler, pass, atlas, lightmap, fog, wireframe, stage, hasWaterMask);
 			}
 		} finally {
 			RenderSystem.setGlobalSettingsUniform(vanilla);
+			pass.setUniform("Globals", vanilla);
 		}
 	}
 
@@ -210,14 +220,16 @@ public abstract class LevelRendererMixin {
 		}
 	}
 
-	@WrapOperation(method = "executeOit", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;renderOit(Lnet/minecraft/client/CloudStatus;Lnet/minecraft/client/renderer/oit/OitStage;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/oit/OitRenderPassProvider$Parameters;)V"))
-	private void cubism$renderCubeCloudsOit(
-		CloudRenderer renderer, CloudStatus status, OitStage stage, GpuTextureView depth, OitRenderPassProvider.Parameters params, Operation<Void> original
-	) {
+	/**
+	 * The improved transparency path draws its clouds into the cloud target of the frame and blits them into the OIT pass,
+	 * so the cube layers go into that target as well. See {@link #cubism$renderCubeClouds} for the classic path.
+	 */
+	@WrapOperation(method = "lambda$addCloudsPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
+	private void cubism$renderCubeCloudsImproved(CloudRenderer renderer, CloudStatus status, RenderPass renderPass, Operation<Void> original) {
 		if (CubeClouds.active()) {
-			CubeClouds.forEachShown(layer -> original.call(layer, status, stage, depth, params));
+			CubeClouds.forEachShown(layer -> original.call(layer, status, renderPass));
 		} else {
-			original.call(renderer, status, stage, depth, params);
+			original.call(renderer, status, renderPass);
 		}
 	}
 

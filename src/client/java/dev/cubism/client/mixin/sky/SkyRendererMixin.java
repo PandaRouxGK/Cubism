@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.cubism.client.SeamClient;
 import dev.cubism.client.render.CubeSky;
@@ -14,9 +15,9 @@ import dev.cubism.client.compat.iris.IrisLink;
 import dev.cubism.time.CubeTime;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.Camera;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.clock.ClockInstance;
@@ -64,13 +65,9 @@ public abstract class SkyRendererMixin {
 			net.minecraft.world.entity.Entity body = camera.entity();
 			CubeSky.extract(level, camera.position(), body == null ? camera.position() : dev.cubism.client.CubeFlight.timeFocus(body, partialTicks), ticks);
 			// The air already covers the sky below the horizon.
-			state.shouldRenderDarkDisc = false;
+			state.hasSkyOccluder = false;
 		});
 	}
-
-	@Shadow
-	@Final
-	private RenderTarget renderTarget;
 
 	@Shadow
 	private void renderStars(RenderPass renderPass, float starBrightness, PoseStack poseStack) {}
@@ -102,7 +99,8 @@ public abstract class SkyRendererMixin {
 	) {
 		original.call(renderer, renderPass, poseStack, sunAngle, moonAngle, starAngle, moonPhase, rainBrightness, starBrightness);
 		if (cubism$celestial != null && CubeSky.active() && !(SeamClient.IRIS && CubeShaderPatch.packInUse())) {
-			CubeSky.renderPlanet(renderPass, this.renderTarget.getColorTexture().getFormat());
+			// The pipelines of the planet carry no color format of their own; the sky pass is RGBA8.
+			CubeSky.renderPlanet(renderPass, GpuFormat.RGBA8_UNORM);
 		}
 	}
 
@@ -115,10 +113,10 @@ public abstract class SkyRendererMixin {
 		if (color == null) {
 			return;
 		}
-		GpuTextureView depth = this.renderTarget.getDepthTextureView();
+		// The mesh of the planet writes no depth, so the pass needs no depth buffer of the pack.
 		try (RenderPass renderPass = RenderSystem.getDevice()
 				.createCommandEncoder()
-				.createRenderPass(() -> "Cube planet", color, Optional.empty(), depth, OptionalDouble.empty())) {
+				.createRenderPass(() -> "Cube planet", RenderPassLayouts.COLOR_ONLY, color)) {
 			RenderSystem.bindDefaultUniforms(renderPass);
 			CubeSky.renderPlanet(renderPass, color.texture().getFormat());
 		}

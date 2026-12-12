@@ -1,11 +1,14 @@
 package dev.cubism.mixin.structure;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.cubism.CubismMod;
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.worldgen.CubeSettings;
 import dev.cubism.worldgen.SeamRandomState;
 import dev.cubism.worldgen.structure.FoldedStarts;
 import dev.cubism.worldgen.structure.StructureMargins;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
@@ -61,18 +64,26 @@ public abstract class ChunkGeneratorMixin {
 	}
 
 	/** After the starts of a chunk, the starts of other faces that fold over an edge into it. */
-	@Inject(method = "createStructures", at = @At("TAIL"))
-	private void cubism$foldStarts(
-		RegistryAccess registries,
+	@ModifyReturnValue(method = "createStructures", at = @At("RETURN"))
+	private CompletableFuture<ChunkAccess> cubism$foldStarts(
+		CompletableFuture<ChunkAccess> future,
+		HolderGetter.Provider registryAccess,
 		ChunkGeneratorStructureState state,
 		StructureManager structureManager,
 		ChunkAccess centerChunk,
 		StructureTemplateManager templates,
-		ResourceKey<Level> level,
-		CallbackInfo ci
+		ResourceKey<Level> level
 	) {
-		if ((Object) this instanceof NoiseBasedChunkGenerator generator && SeamLayout.isSeam(generator)) {
-			FoldedStarts.addTo(generator, registries, state, structureManager, centerChunk, templates, level);
+		if (!((Object) this instanceof NoiseBasedChunkGenerator generator) || !SeamLayout.isSeam(generator)) {
+			return future;
 		}
+		if (!(registryAccess instanceof RegistryAccess registries)) {
+			return future;
+		}
+		// The structures of the chunk are made off the server thread, so the fold waits for them.
+		return future.thenApply(chunk -> {
+			FoldedStarts.addTo(generator, registries, state, structureManager, chunk, templates, level);
+			return chunk;
+		});
 	}
 }
