@@ -5,76 +5,104 @@
 <a href="https://discord.gg/mu4cBXxt4f"><img src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white&style=flat" alt="Cubism Discord server"></a>
 </h1>
 
-Cubism is a Minecraft mod that makes the overworld a finite cube planet in space.
+Cubism fait de l'Overworld une planète cubique finie dans l'espace. Chacune des six faces
+est un monde Minecraft complet. Quand on passe un bord, la gravité tourne et on se tient
+sur la face suivante.
 
-Each of the six faces is a full Minecraft world. When you walk over an edge, gravity turns and you stand on the next face. Above the build height, you can float into space and see the whole planet. Overworld and Nether supported, End not yet supported.
+## Le portage
 
-Check out our [wiki](https://github.com/CoolpickB/Cubism/wiki)!
+Ce dépôt est un fork de Killian (PandaRouxGK). La branche de travail est `port/26.4`.
+Elle porte Cubism de Minecraft 26.3 vers Minecraft 26.4 sur Fabric. Rien n'est fusionné
+dans la branche par défaut (`main`).
 
-## Requirements
+## L'amont
 
-- Minecraft 26.4
-- Fabric Loader 0.20.1 or later
-- Fabric API
-- Java 25
+- Mod d'origine : Cubism, par CoolpickB (https://github.com/CoolpickB/Cubism), MIT.
+  Wiki d'origine : https://github.com/CoolpickB/Cubism/wiki
+- Repris : le type de monde cube, les six faces, la gravité et la caméra au passage d'un
+  bord, la génération et les structures, le ciel et la planète vus de l'orbite, la
+  compatibilité Sodium, Iris et Voxy, et les options client
+  (`config/cubism-client.properties`).
 
-To play, select the **Cubism** world type when you create a world. The mod must be on the server and on each client.
+## Versions du parc
 
-## Mod support
-
-Cubism works with Sodium, Iris, Voxy, Lithium, Chunky and more. The [Mod Support](https://github.com/CoolpickB/Cubism/wiki/Mod-Support) page of the wiki lists each mod and its limits.
-
-Voxy and Chunky have no build for 26.4 yet. Cubism still compiles against their 26.3 builds, and the support for them is not tested in 26.4.
-
-## What is different in 26.4
-
-- **Terrain light.** 26.4 keeps the lightmap of a terrain vertex in two bytes. The face and the weights toward the diagonals no longer fit there, so Cubism cannot tag the terrain light. Terrain near an edge takes the light of the camera face, with no blend toward the next face. Entities, block entities and particles keep their own lightmap of each face. Giving the terrain its blend back is a separate task, see the TODO in `sample_lightmap.glsl`.
-- **Sky and planet.** 26.4 extracts the sky state before it makes the sky renderer of the level, so `SkyRenderer.extractRenderState` never ran. The cube had no frame for the sun, the moon and the stars, and the planet stayed hidden. `LevelExtractor` now sets that frame before the sky draws. From orbit the stars and the planet show again.
-- **Clouds.** 26.4 has no separate OIT cloud pass, so the guard that copied the depth once is gone.
-- **Seam crossing.** Walking over an edge moves the player onto the next face, and the camera turns with it. The server follows the crossing and moves the chunk tickets of the player to the new face: a block placed with `execute at @p run setblock ~ ~5 ~ stone` lands after the crossing, so the server holds the ground under the player.
-- **Structures.** The structures of a chunk are made off the server thread in 26.4, so the starts that fold over an edge are added after that task finishes.
-- **Sodium.** Sodium 0.9 moved the layouts of its terrain shaders to `SodiumTerrainPipelines` and dropped the sampler argument of `drawChunkLayer`. The compat code follows both.
-- **Shader packs.** With Iris, the programs of the pack draw the sky, the space, the stars and the planet of the cube, from the patches of `CubeShaderPatch` and the planet texture that `IrisShaderPackMixin` binds. The mesh of `PlanetView` stays out in that path. Terrain, the seam and the crossing work with a pack as they do without one.
-- **Packs of another family.** The patches of `CubeShaderPatch` need the `lib/common.glsl` of a pack like Complementary Reimagined. A pack without that file, BSL for one, runs unpatched: it keeps its own sky at any height, and its programs compile. Complementary Reimagined r5.10.1 and BSL 10.1.9 both render the world and cross an edge with 26.4.
-
-A world that uses the Cubism world type counts as experimental. Minecraft asks "These settings are experimental and could one day stop working. Do you wish to proceed?" when you create such a world, and again when you open one that is already saved. Click **Yes**; a tool that drives only the world list cannot dismiss that screen, because the screen is a warning, not a list.
-
-**Commands address the cube, not the storage.** In a cube world, `/setblock 700 80 0` means cube x 700, which is off the face, so the command reports "That position is not loaded" or edits the region above the cube. Use `execute at @p run setblock ~ ~5 ~ stone` to reach the blocks under the player.
-
-If you find a problem with another mod, open an issue. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Client options
-
-The client options are in `config/cubism-client.properties`. The game writes this file at the first start.
-
-| Key | Default | Effect |
-|---|---|---|
-| `debugCommands` | `false` | Adds the `/cubelight` and `/cubevoxy` commands. For debugging. |
-| `edgeCameraTilt` | `true` | The camera turns with gravity over an edge. When false, the camera turns only over the last 2 blocks before the seam. You can also set this in the Accessibility options. |
-| `showStorageLine` | `false` | F3 shows the storage position and the chunks that are missing near you. For debugging. |
-| `traceLoads` | `false` | Each world load writes a timeline to `logs/cubism-load-<time>.log`. For debugging. |
-| `traceLook` | `false` | The look and the face of the player go to `logs/cubism-look.log`. For debugging. |
-
-To write the load timeline on a dedicated server, start the server with `-Dcubism.loadTrace=true`.
+Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4, Sodium
+mc26.4-0.9.4-fabric, Java 25, backend Vulkan, GPU Intel Arc A750.
+Ce dépôt déclare Loom 1.20.1 dans `gradle.properties`, et non 1.19.7.
 
 ## Build
 
-1. Install Java 25.
-2. Clone this repository.
-3. Run `./gradlew build`.
+```sh
+./gradlew build
+```
 
-The mod jar is in `build/libs`.
-
-To copy each build into the mods folder of a test instance, add this line to `~/.gradle/gradle.properties`:
+Le jar sort dans `build/libs/`. Pour copier chaque build dans une instance de test :
 
 ```properties
-cubism.deployDir=/path/to/instance/mods
+cubism.deployDir=/chemin/vers/instance/mods
 ```
+
+dans `~/.gradle/gradle.properties`.
+
+## Le jar
+
+- Fichier : `build/libs/cubism-0.5.0.jar`
+- Taille : 1 122 734 octets
+- SHA-256 : `32726cd9a88ac65de103315d70ae2df58b7bf88005c6fdf3411adaf33c9c4c2e`
+
+Le jar de test `cubism-test/mods/cubism-0.5.0.jar` a la même empreinte. Le jar est déjà
+construit. Il n'a pas été reconstruit pour ce README.
+
+## Changements du port
+
+- `97b01d0` — porte le mod sur Minecraft 26.4.
+- `4387aec` — fixe le repère du ciel dans l'extracteur de niveau, sinon le soleil, la lune
+  et les étoiles n'avaient pas de repère et la planète restait cachée.
+- `bae95c8` — garde un monde cube hors des réglages expérimentaux : un monde déjà sauvegardé
+  se rouvre sans passer par l'écran d'avertissement.
+- `339d3da` — lit le bloc au travers d'une couture sans mourir sur une palette en
+  reconstruction (l'erreur `MissingPaletteEntry`).
+- `3c3eafd` — dessine les niveaux de détail de Voxy une fois par face, avec l'indice de face.
+- `c433c1c` — attend en tête du parcours d'arbre et spécifie le masquage de faces Vulkan.
+- `e8c97d3` — suit le bound store et les shaders Vulkan de Voxy.
+- `51e23ba` — suit Sodium 0.9 et Iris 1.12 dans la compatibilité de rendu.
+- `2f02f43` — décrit les limites 26.4 et les coordonnées cube des commandes.
+- `6df4428` — atteint le flux d'upload de Voxy par réflexion.
+
+## Tests en jeu
+
+- Le mod charge dans `cubism-test`, un monde cube s'ouvre et se rouvre, et le journal ne
+  montre aucune exception Cubism. Captures dans `26.4Fabric/captures/cubism/`
+  (`A1`–`A3`, `B1`–`B3`, `P1`–`P3`, `face-off-260.png`, `opengl_world.png`).
+- Sodium et Voxy chargent avec Cubism ; le rendu des faces passe par Sodium 0.9.
+- Un avertissement reste au démarrage :
+  `Cubism could not patch the Voxy shader post/blit_texture_depth_cutout.frag: the faces
+  of the cube will overlap`.
+- La lumière du terrain près d'un bord prend la lumière de la face de la caméra, sans
+  mélange vers la face suivante. Les entités, blocs-entités et particules gardent leur
+  propre lightmap.
+- Les packs de shaders testés : Complementary Reimagined r5.10.1 et BSL 10.1.9 rendent le
+  monde et passent un bord.
+
+Non vérifié : la compatibilité Voxy et Chunky en 26.4 (aucun build 26.4 pour eux ; Cubism
+compile contre leurs builds 26.3), et l'End, qui n'est pas supporté.
+
+## Ce qui reste ouvert
+
+- Le mélange de lumière du terrain au bord est perdu : 26.4 garde la lightmap dans deux
+  octets. Le TODO est dans `sample_lightmap.glsl`.
+- Le patch du shader de Voxy échoue (`blit_texture_depth_cutout.frag`), donc les faces de
+  la planète peuvent se recouvrir avec Voxy.
+- Voxy et Chunky n'ont pas de build 26.4. Leur support n'est pas testé sur 26.4.
+- Les nuages n'ont plus de passe OIT séparée en 26.4 ; le garde qui copiait la profondeur
+  une fois est retiré.
+- Les commandes visent le cube, pas le stockage : `/setblock 700 80 0` sort de la face.
+  Utiliser `execute at @p run setblock ~ ~5 ~ stone`.
+
+## Rappel
+
+Rien n'est fusionné dans la branche par défaut. Ce fork vit sur `port/26.4`.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## AI
-
-This mod was heavily assisted by AI code. I extensively test every new feature by hand, and always respond to issues and feedback myself. All of the assets, currently just a few textures, were and will in the future always be human-made.
