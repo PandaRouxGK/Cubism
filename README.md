@@ -12,7 +12,7 @@ sur la face suivante.
 ## Le portage
 
 Ce dépôt est un fork de Killian (PandaRouxGK). La branche de travail est `port/26.4`.
-Elle porte Cubism de Minecraft 26.3 vers Minecraft 26.4 sur Fabric. Rien n'est fusionné
+Elle porte Cubism de Minecraft 26.3 vers Minecraft 26.4.1 sur Fabric. Rien n'est fusionné
 dans la branche par défaut (`main`).
 
 ## L'amont
@@ -27,7 +27,7 @@ dans la branche par défaut (`main`).
 ## Versions du parc
 
 Minecraft 26.4.1, Fabric Loader 0.20.1, Fabric API 0.170.0+26.4.1, Sodium
-mc26.4-0.9.4-fabric, Java 25, backend Vulkan, GPU Intel Arc A750.
+mc26.4-0.9.4-fabric, Java 25, backend Vulkan, GPU Intel Arc A750. Version du mod : 0.5.0.
 Ce dépôt déclare Loom 1.20.1 dans `gradle.properties`, et non 1.19.7.
 
 ## Build
@@ -47,17 +47,20 @@ dans `~/.gradle/gradle.properties`.
 ## Le jar
 
 - Fichier : `build/libs/cubism-0.5.0.jar`
+- Copie de test : `jars-26.4/cubism-0.5.0+mc26.4.1.jar`
 - Taille : 1 122 809 octets
 - SHA-256 : `e46454e949b87530c65475e43807d214dfd9e1eba03e80f82ff1b346dec9e582`
 
-Le jar de test `cubism-2641/minecraft/mods/cubism-0.5.0.jar` a la même empreinte.
+La copie de test a la même empreinte que le jar construit.
 
 ## Changements du port
 
-- Porte le mod sur Minecraft 26.4.1 (Fabric API 0.170.0+26.4.1, 19 décembre 2026).
-- Corrige le mixin de `ServerExplosion` : en 26.4 le recul du joueur part dans un
-  `ClientboundAddEntityMotionPacket` et non plus dans une carte, donc l'injection échouait
-  et le premier creeper qui explosait plantait le jeu.
+- `763dd1b1` — porte le mod sur Minecraft 26.4.1 (Fabric API 0.170.0+26.4.1, 19 décembre
+  2026).
+- `34c6e5a7` — corrige l'injection du recul d'explosion : en 26.4 le recul du joueur part
+  dans un `ClientboundAddEntityMotionPacket` et non plus dans une carte, donc l'injection
+  dans `ServerExplosionMixin` échouait et le premier creeper qui explosait plantait le
+  serveur.
 - `97b01d0` — porte le mod sur Minecraft 26.4.
 - `4387aec` — fixe le repère du ciel dans l'extracteur de niveau, sinon le soleil, la lune
   et les étoiles n'avaient pas de repère et la planète restait cachée.
@@ -72,11 +75,23 @@ Le jar de test `cubism-2641/minecraft/mods/cubism-0.5.0.jar` a la même empreint
 - `2f02f43` — décrit les limites 26.4 et les coordonnées cube des commandes.
 - `6df4428` — atteint le flux d'upload de Voxy par réflexion.
 
-## Tests en jeu
+## Tests fonctionnels 26.4.1
+
+- Traversée d'arête à pied, en sprint et en saut, avec bascule de gravité sur la face
+  EST : OK.
+- Génération de chunks sur les faces SUD et EST : aucun trou.
+- Minage et pose près d'une arête : cohérents.
+- Explosion TNT près de la couture : OK après la correction de `34c6e5a7`. Avant, le
+  serveur plantait avec `InjectionError` sur `ServerExplosionMixin`.
+
+Incertain : le Nether, l'End, les structures et les autres entités ne sont pas testés.
+Voxy, Sodium et Iris ne sont pas testés sur 26.4.1. Rien de Cubism ne dépend de Voxy.
+
+Session 26.4, captures dans `26.4Fabric/captures/cubism/` (`A1`–`A3`, `B1`–`B3`,
+`P1`–`P3`, `face-off-260.png`, `opengl_world.png`) :
 
 - Le mod charge dans `cubism-test`, un monde cube s'ouvre et se rouvre, et le journal ne
-  montre aucune exception Cubism. Captures dans `26.4Fabric/captures/cubism/`
-  (`A1`–`A3`, `B1`–`B3`, `P1`–`P3`, `face-off-260.png`, `opengl_world.png`).
+  montre aucune exception Cubism.
 - Sodium et Voxy chargent avec Cubism ; le rendu des faces passe par Sodium 0.9.
 - Un avertissement reste au démarrage :
   `Cubism could not patch the Voxy shader post/blit_texture_depth_cutout.frag: the faces
@@ -87,16 +102,14 @@ Le jar de test `cubism-2641/minecraft/mods/cubism-0.5.0.jar` a la même empreint
 - Les packs de shaders testés : Complementary Reimagined r5.10.1 et BSL 10.1.9 rendent le
   monde et passent un bord.
 
-Non vérifié : la compatibilité Voxy et Chunky en 26.4 (aucun build 26.4 pour eux ; Cubism
-compile contre leurs builds 26.3), et l'End, qui n'est pas supporté.
-
 ## Ce qui reste ouvert
 
 - Le mélange de lumière du terrain au bord est perdu : 26.4 garde la lightmap dans deux
   octets. Le TODO est dans `sample_lightmap.glsl`.
 - Le patch du shader de Voxy échoue (`blit_texture_depth_cutout.frag`), donc les faces de
   la planète peuvent se recouvrir avec Voxy.
-- Voxy et Chunky n'ont pas de build 26.4. Leur support n'est pas testé sur 26.4.
+- Voxy, Sodium et Iris ne sont pas testés sur 26.4.1 ; rien de Cubism ne dépend de Voxy.
+- Le Nether, l'End, les structures et les autres entités ne sont pas testés en 26.4.1.
 - Les nuages n'ont plus de passe OIT séparée en 26.4 ; le garde qui copiait la profondeur
   une fois est retiré.
 - Les commandes visent le cube, pas le stockage : `/setblock 700 80 0` sort de la face.
