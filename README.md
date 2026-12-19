@@ -47,14 +47,17 @@ dans `~/.gradle/gradle.properties`.
 ## Le jar
 
 - Fichier : `build/libs/cubism-0.5.0.jar`
-- Taille : 1 122 732 octets
-- SHA-256 : `62c3451841fcda18bab042e90dc9abd8dc7475aace4ac4d17a191b419483277e`
+- Taille : 1 122 809 octets
+- SHA-256 : `e46454e949b87530c65475e43807d214dfd9e1eba03e80f82ff1b346dec9e582`
 
 Le jar de test `cubism-2641/minecraft/mods/cubism-0.5.0.jar` a la même empreinte.
 
 ## Changements du port
 
 - Porte le mod sur Minecraft 26.4.1 (Fabric API 0.170.0+26.4.1, 19 décembre 2026).
+- Corrige le mixin de `ServerExplosion` : en 26.4 le recul du joueur part dans un
+  `ClientboundAddEntityMotionPacket` et non plus dans une carte, donc l'injection échouait
+  et le premier creeper qui explosait plantait le jeu.
 - `97b01d0` — porte le mod sur Minecraft 26.4.
 - `4387aec` — fixe le repère du ciel dans l'extracteur de niveau, sinon le soleil, la lune
   et les étoiles n'avaient pas de repère et la planète restait cachée.
