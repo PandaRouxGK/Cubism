@@ -95,6 +95,10 @@ public final class SeamFaces {
 		return renderer != null && owner == renderer;
 	}
 
+	public static @Nullable Object owner() {
+		return owner;
+	}
+
 	public static int primary() {
 		return primary;
 	}

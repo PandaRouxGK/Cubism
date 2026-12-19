@@ -114,10 +114,27 @@ public abstract class SodiumWorldRendererMixin {
 	@Inject(method = "setupTerrain", at = @At("HEAD"))
 	private void cubism$swapPrimary(Camera camera, Viewport viewport, FogParameters fog, boolean occlusion, boolean immediately,
 		Matrix4f cullMatrix, CallbackInfo ci) {
-		if (this.cubism$cubeLayout() == null || !(SeamFaces.owns(this) || this.level == this.client.level)) {
+		if (this.cubism$cubeLayout() == null) {
 			return;
 		}
-		if (!SeamFaces.active()) {
+		if (!SeamFaces.owns(this)) {
+			if (this.level != this.client.level) {
+				return;
+			}
+			// The client moved to another cube level whose renderer is this one (Immersive Portals keeps a renderer
+			// per dimension). Give the old renderer Sodium's own state back before the faces move to this one.
+			if (SeamFaces.owner() instanceof SodiumWorldRenderer previous && previous != (Object) this) {
+				previous.reload();
+			}
+			if (SeamFaces.active()) {
+				SeamFaces.destroyAllBut(null);
+			}
+			this.reload();
+			if (!SeamFaces.active() || !SeamFaces.owns(this)) {
+				return;
+			}
+		}
+		else if (!SeamFaces.active()) {
 			this.reload();
 			if (!SeamFaces.active() || !SeamFaces.owns(this)) {
 				return;
