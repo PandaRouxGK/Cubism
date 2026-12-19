@@ -26,7 +26,7 @@ dans la branche par défaut (`main`).
 
 ## Versions du parc
 
-Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4, Sodium
+Minecraft 26.4.1, Fabric Loader 0.20.1, Fabric API 0.170.0+26.4.1, Sodium
 mc26.4-0.9.4-fabric, Java 25, backend Vulkan, GPU Intel Arc A750.
 Ce dépôt déclare Loom 1.20.1 dans `gradle.properties`, et non 1.19.7.
 
@@ -47,14 +47,14 @@ dans `~/.gradle/gradle.properties`.
 ## Le jar
 
 - Fichier : `build/libs/cubism-0.5.0.jar`
-- Taille : 1 122 734 octets
-- SHA-256 : `32726cd9a88ac65de103315d70ae2df58b7bf88005c6fdf3411adaf33c9c4c2e`
+- Taille : 1 122 732 octets
+- SHA-256 : `62c3451841fcda18bab042e90dc9abd8dc7475aace4ac4d17a191b419483277e`
 
-Le jar de test `cubism-test/mods/cubism-0.5.0.jar` a la même empreinte. Le jar est déjà
-construit. Il n'a pas été reconstruit pour ce README.
+Le jar de test `cubism-2641/minecraft/mods/cubism-0.5.0.jar` a la même empreinte.
 
 ## Changements du port
 
+- Porte le mod sur Minecraft 26.4.1 (Fabric API 0.170.0+26.4.1, 19 décembre 2026).
 - `97b01d0` — porte le mod sur Minecraft 26.4.
 - `4387aec` — fixe le repère du ciel dans l'extracteur de niveau, sinon le soleil, la lune
   et les étoiles n'avaient pas de repère et la planète restait cachée.
