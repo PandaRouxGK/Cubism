@@ -4,6 +4,7 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import dev.cubism.client.SeamClient;
 import dev.cubism.client.render.SeamRenderer;
 import dev.cubism.client.compat.sodium.SeamFaces;
+import dev.cubism.cube.SeamLayout;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
@@ -49,10 +50,27 @@ public abstract class SodiumWorldRendererMixin {
 
 	@Shadow public void reload() {}
 
+	/**
+	 * Immersive Portals gives every dimension its own LevelRenderer and SodiumWorldRenderer, and it switches the
+	 * level and the renderer of the client for a portal view. The faces belong to the cube level of the client only:
+	 * a renderer of another level (a vanilla dimension, or a cube level that is not the client's one) must keep
+	 * Sodium's own state and leave the faces alone, or its reload closes the uniform buffer of the cube level.
+	 */
+	private @Nullable SeamLayout cubism$cubeLayout() {
+		if (this.level == null) {
+			return null;
+		}
+		SeamLayout layout = SeamLayout.of(this.level);
+		return layout != null && layout == SeamClient.layout ? layout : null;
+	}
+
 	@Inject(method = "initRenderer", at = @At("HEAD"), cancellable = true)
 	private void cubism$initFaces(CallbackInfo ci) {
-		if (SeamClient.layout == null) {
+		if (this.cubism$cubeLayout() == null) {
 			return;
+		}
+		if (!SeamFaces.owns(this) && SeamFaces.active()) {
+			SeamFaces.destroyAllBut(null);
 		}
 		this.deleteRendererState();
 		this.useTranslucencySorting = !PlatformRuntimeInformation.getInstance().isDevelopmentEnvironment()
@@ -61,6 +79,7 @@ public abstract class SodiumWorldRendererMixin {
 		this.renderDistance = this.client.options.getEffectiveRenderDistance();
 		int face = SeamFaces.faceOfCamera(this.client.gameRenderer.mainCamera());
 		SeamFaces.start(this.level, this.renderDistance, sort, face);
+		SeamFaces.setOwner(this);
 		this.renderSectionManager = SeamFaces.manager(face);
 		this.uniformBufferManager = SeamFaces.uniforms(face);
 		ChunkTracker tracker = ChunkTrackerHolder.get(this.level);
@@ -70,12 +89,14 @@ public abstract class SodiumWorldRendererMixin {
 
 	@Inject(method = "deleteRendererState", at = @At("HEAD"))
 	private void cubism$deleteFaces(CallbackInfo ci) {
-		SeamFaces.destroyAllBut(this.renderSectionManager);
+		if (SeamFaces.owns(this)) {
+			SeamFaces.destroyAllBut(this.renderSectionManager);
+		}
 	}
 
 	@Inject(method = "processChunkEvents", at = @At("HEAD"), cancellable = true)
 	private void cubism$routeChunkEvents(CallbackInfo ci) {
-		if (!SeamFaces.active()) {
+		if (!SeamFaces.active() || !SeamFaces.owns(this)) {
 			return;
 		}
 		SeamFaces.forEachManager(RenderSectionManager::beforeSectionUpdates);
@@ -93,11 +114,14 @@ public abstract class SodiumWorldRendererMixin {
 	@Inject(method = "setupTerrain", at = @At("HEAD"))
 	private void cubism$swapPrimary(Camera camera, Viewport viewport, FogParameters fog, boolean occlusion, boolean immediately,
 		Matrix4f cullMatrix, CallbackInfo ci) {
-		if (SeamClient.layout == null) {
+		if (this.cubism$cubeLayout() == null || !(SeamFaces.owns(this) || this.level == this.client.level)) {
 			return;
 		}
 		if (!SeamFaces.active()) {
 			this.reload();
+			if (!SeamFaces.active() || !SeamFaces.owns(this)) {
+				return;
+			}
 		}
 		int face = SeamFaces.faceOfCamera(camera);
 		if (face != SeamFaces.primary()) {
@@ -113,14 +137,14 @@ public abstract class SodiumWorldRendererMixin {
 	@Inject(method = "setupTerrain", at = @At("TAIL"))
 	private void cubism$driveFaces(Camera camera, Viewport viewport, FogParameters fog, boolean occlusion, boolean immediately,
 		Matrix4f cullMatrix, CallbackInfo ci) {
-		if (SeamFaces.active()) {
+		if (SeamFaces.active() && SeamFaces.owns(this)) {
 			SeamFaces.drive(camera, viewport, fog, occlusion, immediately, cullMatrix, immediately ? this.renderDistance : 1);
 		}
 	}
 
 	@Inject(method = "prepareChunkRendering", at = @At("TAIL"))
 	private void cubism$prepareFaces(ChunkRenderMatrices matrices, double x, double y, double z, CallbackInfo ci) {
-		if (SeamFaces.active()) {
+		if (SeamFaces.active() && SeamFaces.owns(this)) {
 			SeamFaces.prepareRendering(matrices, this.useTranslucencySorting);
 		}
 	}
@@ -129,7 +153,7 @@ public abstract class SodiumWorldRendererMixin {
 	@Inject(method = "drawChunkLayer", at = @At("HEAD"))
 	private void cubism$drawFacesWater(RenderPass pass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices, double x, double y, double z,
 		@Nullable OitStage stage, boolean sorting, CallbackInfo ci) {
-		if (SeamFaces.active() && group == ChunkSectionLayerGroup.TRANSLUCENT) {
+		if (SeamFaces.active() && SeamFaces.owns(this) && group == ChunkSectionLayerGroup.TRANSLUCENT) {
 			SeamFaces.draw(pass, group, matrices, stage, this.lastFogParameters, this.useTranslucencySorting);
 		}
 	}
@@ -137,21 +161,21 @@ public abstract class SodiumWorldRendererMixin {
 	@Inject(method = "drawChunkLayer", at = @At("TAIL"))
 	private void cubism$drawFaces(RenderPass pass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices, double x, double y, double z,
 		@Nullable OitStage stage, boolean sorting, CallbackInfo ci) {
-		if (SeamFaces.active() && group != ChunkSectionLayerGroup.TRANSLUCENT) {
+		if (SeamFaces.active() && SeamFaces.owns(this) && group != ChunkSectionLayerGroup.TRANSLUCENT) {
 			SeamFaces.draw(pass, group, matrices, stage, this.lastFogParameters, this.useTranslucencySorting);
 		}
 	}
 
 	@Inject(method = "endFrame", at = @At("TAIL"))
 	private void cubism$endFaces(CallbackInfo ci) {
-		if (SeamFaces.active()) {
+		if (SeamFaces.active() && SeamFaces.owns(this)) {
 			SeamFaces.endFrame();
 		}
 	}
 
 	@Inject(method = "scheduleTerrainUpdate", at = @At("TAIL"))
 	private void cubism$dirtyFaces(CallbackInfo ci) {
-		if (SeamFaces.active()) {
+		if (SeamFaces.active() && SeamFaces.owns(this)) {
 			SeamFaces.forEachManager(RenderSectionManager::markGraphDirty);
 		}
 	}
@@ -163,6 +187,9 @@ public abstract class SodiumWorldRendererMixin {
 	 */
 	@Inject(method = "scheduleRebuildForChunk", at = @At("HEAD"), cancellable = true)
 	private void cubism$routeRebuild(int x, int y, int z, boolean playerChanged, CallbackInfo ci) {
+		if (!SeamFaces.owns(this)) {
+			return;
+		}
 		SeamRenderer.markAcrossSeamDirty(x, y, z, playerChanged);
 		if (SeamFaces.active()) {
 			SeamFaces.manager(SeamFaces.faceOfChunk(x)).scheduleRebuild(x, y, z, playerChanged);
@@ -172,7 +199,7 @@ public abstract class SodiumWorldRendererMixin {
 
 	@Inject(method = "isSectionReady", at = @At("HEAD"), cancellable = true)
 	private void cubism$routeReady(int x, int y, int z, CallbackInfoReturnable<Boolean> cir) {
-		if (SeamFaces.active()) {
+		if (SeamFaces.active() && SeamFaces.owns(this)) {
 			RenderSectionManager manager = SeamFaces.existing(SeamFaces.faceOfChunk(x));
 			cir.setReturnValue(manager != null && manager.isSectionBuilt(x, y, z));
 		}
@@ -181,13 +208,15 @@ public abstract class SodiumWorldRendererMixin {
 	@Inject(method = "extractBlockEntities", at = @At("HEAD"))
 	private void cubism$clearBlockEntityMotions(Camera camera, float tickDelta, it.unimi.dsi.fastutil.longs.Long2ObjectMap<?> progression,
 		net.minecraft.client.renderer.state.level.LevelRenderState state, CallbackInfo ci) {
-		dev.cubism.client.render.SeamRenderer.clearBlockEntityMotions();
+		if (SeamFaces.owns(this)) {
+			dev.cubism.client.render.SeamRenderer.clearBlockEntityMotions();
+		}
 	}
 
 	@Inject(method = "extractBlockEntities", at = @At("TAIL"))
 	private void cubism$extractFaceBlockEntities(Camera camera, float tickDelta, it.unimi.dsi.fastutil.longs.Long2ObjectMap<?> progression,
 		net.minecraft.client.renderer.state.level.LevelRenderState state, CallbackInfo ci) {
-		if (SeamFaces.active()) {
+		if (SeamFaces.active() && SeamFaces.owns(this)) {
 			dev.cubism.client.render.SeamRenderer.extractPastCulling(() -> SeamFaces.extractBlockEntities(camera, tickDelta, state));
 		}
 	}

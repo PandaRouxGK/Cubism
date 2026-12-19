@@ -66,6 +66,8 @@ public final class SeamFaces {
 	private static final MethodHandle UPDATE_UNIFORMS = updateUniforms();
 
 	private static @Nullable ClientLevel level;
+	/** The Sodium renderer of the main level that owns the managers. Other levels of Immersive Portals have their own. */
+	private static @Nullable Object owner;
 	private static int renderDistance;
 	private static SortBehavior sortBehavior = SortBehavior.OFF;
 	private static int primary = -1;
@@ -82,6 +84,15 @@ public final class SeamFaces {
 
 	public static boolean active() {
 		return primary >= 0;
+	}
+
+	public static void setOwner(@Nullable Object renderer) {
+		owner = renderer;
+	}
+
+	/** True when {@code renderer} is the Sodium renderer whose level the faces belong to. */
+	public static boolean owns(@Nullable Object renderer) {
+		return renderer != null && owner == renderer;
 	}
 
 	public static int primary() {
@@ -154,6 +165,7 @@ public final class SeamFaces {
 		}
 		primary = -1;
 		level = null;
+		owner = null;
 	}
 
 	/**
