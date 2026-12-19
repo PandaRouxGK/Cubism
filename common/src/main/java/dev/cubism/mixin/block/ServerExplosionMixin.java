@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
+import net.minecraft.network.protocol.game.ClientboundAddEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
@@ -76,13 +77,11 @@ public abstract class ServerExplosionMixin {
 		original.call(entity, this.cubism$turnInto(entity, knockback));
 	}
 
-	@ModifyArg(
-		method = "hurtEntities*",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/game/ClientboundAddEntityMotionPacket;<init>(ILnet/minecraft/world/phys/Vec3;)V"),
-		index = 1
-	)
-	private Vec3 cubism$playerKnockbackInPlayerRegion(Vec3 knockback, @Local(name = "entity") Entity entity) {
-		return this.cubism$turnInto(entity, knockback);
+	// 26.4 sends the player's knockback as ClientboundAddEntityMotionPacket instead of a map sent after the loop.
+	@ModifyExpressionValue(method = "hurtEntities", at = @At(value = "NEW", target = "(ILnet/minecraft/world/phys/Vec3;)Lnet/minecraft/network/protocol/game/ClientboundAddEntityMotionPacket;"))
+	private ClientboundAddEntityMotionPacket cubism$playerKnockbackInPlayerRegion(ClientboundAddEntityMotionPacket packet) {
+		Entity entity = this.level.getEntity(packet.id());
+		return entity == null ? packet : new ClientboundAddEntityMotionPacket(packet.id(), this.cubism$turnInto(entity, packet.impulse()));
 	}
 
 	@Unique
