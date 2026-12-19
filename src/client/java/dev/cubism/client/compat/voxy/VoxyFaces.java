@@ -163,6 +163,93 @@ public final class VoxyFaces {
 		};
 	}
 
+	/**
+	 * Writes the face region of the cube into the Vulkan scene uniform of Voxy, at the offset that the patched shaders
+	 * read. Voxy's own upload does the same without these fields, so the upload of Voxy is replaced when the cube is on.
+	 */
+	public static boolean uploadVulkanUniform(Object renderer, Object viewport) {
+		SeamLayout layout = SeamClient.layout;
+		if (layout == null || !SeamFaces.active() || renderer == null || viewport == null) {
+			return false;
+		}
+		try {
+			Object uniform = field(renderer.getClass(), "uniform").get(renderer);
+			Object stream = field(renderer.getClass(), "uploadStream").get(renderer);
+			java.lang.reflect.Method upload = null;
+			for (var m : stream.getClass().getMethods()) {
+				if (m.getName().equals("upload") && m.getParameterCount() == 3) {
+					upload = m;
+					break;
+				}
+			}
+			if (upload == null) {
+				return false;
+			}
+			Class<?> vc = viewport.getClass();
+			Object mvp = field(vc, "MVP").get(viewport);
+			Object inner = field(vc, "innerTranslation").get(viewport);
+			Object section = field(vc, "section").get(viewport);
+			int frameId = field(vc, "frameId").getInt(viewport);
+			double camX = field(vc, "cameraX").getDouble(viewport);
+			double camZ = field(vc, "cameraZ").getDouble(viewport);
+			float ix = field(inner.getClass(), "x").getFloat(inner);
+			float iy = field(inner.getClass(), "y").getFloat(inner);
+			float iz = field(inner.getClass(), "z").getFloat(inner);
+			int sx = field(section.getClass(), "x").getInt(section);
+			int sy = field(section.getClass(), "y").getInt(section);
+			int sz = field(section.getClass(), "z").getInt(section);
+			long ptr = (long) upload.invoke(stream, uniform, 0L, 1024L);
+			var mat = new org.joml.Matrix4f((org.joml.Matrix4f) mvp);
+			mat.translate(-ix, -iy, -iz);
+			mat.getToAddress(ptr);
+			org.lwjgl.system.MemoryUtil.memPutInt(ptr + 64, sx);
+			org.lwjgl.system.MemoryUtil.memPutInt(ptr + 68, sy);
+			org.lwjgl.system.MemoryUtil.memPutInt(ptr + 72, sz);
+			org.lwjgl.system.MemoryUtil.memPutInt(ptr + 76, frameId);
+			org.lwjgl.system.MemoryUtil.memPutFloat(ptr + 80, ix);
+			org.lwjgl.system.MemoryUtil.memPutFloat(ptr + 84, iy);
+			org.lwjgl.system.MemoryUtil.memPutFloat(ptr + 88, iz);
+			org.lwjgl.system.MemoryUtil.memPutFloat(ptr + 92, 0.0F);
+			int rd = Math.max(1, Minecraft.getInstance().options.getEffectiveRenderDistance() - 1);
+			int cx = Mth.floor(camX) >> 4, cz = Mth.floor(camZ) >> 4;
+			double minX = (double) (cx - rd) * 16.0, maxX = (double) (cx + rd + 1) * 16.0;
+			double minZ = (double) (cz - rd) * 16.0, maxZ = (double) (cz + rd + 1) * 16.0;
+			org.lwjgl.system.MemoryUtil.memPutFloat(ptr + 96, (float) Math.max(0.0, camX - minX));
+			org.lwjgl.system.MemoryUtil.memPutFloat(ptr + 100, (float) Math.max(0.0, maxX - camX));
+			org.lwjgl.system.MemoryUtil.memPutFloat(ptr + 104, (float) Math.max(0.0, camZ - minZ));
+			org.lwjgl.system.MemoryUtil.memPutFloat(ptr + 108, (float) Math.max(0.0, maxZ - camZ));
+			int face = SeamFaces.currentFace();
+			int baseX = sx << 5, baseY = sy << 5, baseZ = sz << 5;
+			int normal = cubeAxisRank(layout, face, 0, 1, 0);
+			float[] r = {
+				layout.offsetX(face) - baseX, layout.centerY - baseY, -baseZ, layout.spacing / 2.0F,
+				normal > cubeAxisRank(layout, face, 1, 0, 0) ? 0.0F : 1.0F,
+				normal > cubeAxisRank(layout, face, 0, 0, 1) ? 0.0F : 1.0F,
+				Math.max(layout.edgeRounding(), CubeTime.EDGE_BLEND), 0.0F
+			};
+			for (int i = 0; i < 8; i++) {
+				org.lwjgl.system.MemoryUtil.memPutFloat(ptr + 112 + i * 4L, r[i]);
+			}
+			stream.getClass().getMethod("commit").invoke(stream);
+			return true;
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			LOGGER.warn("Cubism could not write the face of the cube into the Vulkan uniform of Voxy", e);
+			return false;
+		}
+	}
+
+	private static java.lang.reflect.Field field(Class<?> type, String name) throws NoSuchFieldException {
+		for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+			try {
+				var f = c.getDeclaredField(name);
+				f.setAccessible(true);
+				return f;
+			} catch (NoSuchFieldException ignored) {
+			}
+		}
+		throw new NoSuchFieldException(type.getName() + "." + name);
+	}
+
 	/** Where the axis of the cube that a storage axis of the face turns to stands when faces tie: Y over X over Z. */
 	private static int cubeAxisRank(SeamLayout layout, int face, int x, int y, int z) {
 		int[] cube = new int[3];
@@ -175,13 +262,15 @@ public final class VoxyFaces {
 		if (source == null) {
 			return null;
 		}
-		// The Vulkan core of Voxy compiles the same sources with shaderc, where a uniform must lie in a block and the
-		// pipeline binds a fixed table of descriptors that the patches below cannot add to. It draws through its own
-		// hook and not the passes that these patches feed, so it takes the sources as they are.
-		if (vulkanBackend()) {
+		boolean vulkan = vulkanBackend();
+		// The Vulkan core already binds its own setup pass and face mask, and has no descriptor for the lightmaps.
+		if (vulkan && path.startsWith("post/")) {
 			return source;
 		}
 		if (path.endsWith("lod/gl46/bindings.glsl")) {
+			if (vulkan) {
+				return replaceOnce(path, source, "    vec4 vanillaBounds;\n};", "    vec4 vanillaBounds;\n    vec4 cubismRegion;\n    vec4 cubismTies;\n};");
+			}
 			return replaceOnce(path, source, "    vec3 cameraSubPos;\n};", "    vec3 cameraSubPos;\n    vec4 cubismRegion;\n    vec4 cubismTies;\n};");
 		}
 		if (path.endsWith("lod/quad_util.glsl")) {
@@ -228,6 +317,28 @@ public final class VoxyFaces {
 			return replaceOnce(path, source, "    #ifndef USE_NV_BARRY\n    uv = getCornerUV", "    cubismPoint = cubismCorner;\n\n    #ifndef USE_NV_BARRY\n    uv = getCornerUV");
 		}
 		if (path.endsWith("lod/gl46/quads.frag")) {
+			if (vulkan) {
+				source = replaceOnce(path, source, "layout(location = 0) in flat uvec4 interData;", "layout(location = 6) in vec3 cubismPoint;\nlayout(location = 0) in flat uvec4 interData;");
+				return replaceOnce(path, source, "    if (any(notEqual(clamp(tile,", """
+				    {
+				        uint cubismFace = getFace();
+				        vec3 cubismNormal = vec3(0);
+				        float cubismSign = (cubismFace & 1u) == 1u ? 1.0 : -1.0;
+				        if ((cubismFace >> 1) == 0u) cubismNormal.y = cubismSign;
+				        else if ((cubismFace >> 1) == 1u) cubismNormal.z = cubismSign;
+				        else cubismNormal.x = cubismSign;
+				        ivec3 cubismBlock = ivec3(floor(cubismPoint - cubismNormal * 0.01 - cubismRegion.xyz));
+				        int cubismHalf = int(cubismRegion.w);
+				        if (cubismBlock.y - abs(cubismBlock.x) < int(cubismTies.x)
+				            || cubismBlock.y - abs(cubismBlock.z) < int(cubismTies.y)
+				            || cubismBlock.x < -cubismHalf || cubismBlock.x >= cubismHalf) {
+				            discard;
+				            return;
+				        }
+				    }
+
+				    if (any(notEqual(clamp(tile,""");
+			}
 			source = replaceOnce(path, source, "#import <voxy:lod/lighting.glsl>", "#import <voxy:lod/lighting.glsl>\n" + LIGHT_BLEND);
 			source = replaceOnce(path, source, "    return (colour * uint2vec4RGBA(interData.y)) +", "    vec4 cubismTint = uint2vec4RGBA(interData.y);\n    cubismTint.rgb *= cubismLight(interData.w >> 16).rgb;\n    if (((interData.w >> 12) & 1u) == 1u) {\n        cubismTint.rgb *= cubismShade(getFace());\n    }\n    return (colour * cubismTint) +");
 			// The block of a fragment lies just behind its face, against the direction that the face points to.

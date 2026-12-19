@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(targets = "me.cortex.voxy.client.core.VoxyTerrainRendering")
 public class VoxyTerrainRenderingMixin {
-	@Inject(method = "renderOpaque", at = @At("HEAD"), cancellable = true)
+	@Inject(method = {"renderOpaque", "renderOpaqueFromCutout"}, at = @At("HEAD"), cancellable = true)
 	private static void cubism$faceIndex(CallbackInfo ci) {
 		if (VoxyVulkanFace.renderWithFace()) {
 			ci.cancel();

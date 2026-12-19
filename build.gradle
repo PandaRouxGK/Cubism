@@ -36,6 +36,8 @@ dependencies {
 	clientCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
 	clientCompileOnly "maven.modrinth:iris:${project.iris_version}"
 	clientCompileOnly "maven.modrinth:voxy:${project.voxy_version}"
+	// Only the type of the Vulkan viewport that the Vulkan uniform mixin captures; the class comes from Voxy at run time.
+	clientCompileOnly files("libs/voxy-vk-api-stub.jar")
 	compileOnly "maven.modrinth:voxy-worldgen:${project.voxygen_version}"
 	compileOnly "maven.modrinth:lithostitched:${project.lithostitched_version}"
 	compileOnly "maven.modrinth:chunky:${project.chunky_version}"
