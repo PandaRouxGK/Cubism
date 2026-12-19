@@ -26,6 +26,9 @@ import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import java.io.File;
 
 public class CubismClient implements ClientModInitializer {
+	/** The level that {@link #cubism$syncLevel} last set the client seam state from. */
+	private static ClientLevel cubism$level;
+
 	@Override
 	public void onInitializeClient() {
 		LoadTrace.enabled |= ClientConfig.traceLoads;
@@ -75,18 +78,19 @@ public class CubismClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(CubeNetworking.SeamPayload.TYPE, (payload, context) -> {
 			SeamClient.seam = payload;
 			SeamLayout.setClient(payload.layouts());
-			ClientLevel level = context.client().level;
-			SeamClient.layout = level == null ? null : SeamLayout.of(level);
+			dev.cubism.client.compat.immersive_portals.CubismClientPortalCompat.onClientLevelChanged(context.client().level);
 		});
 
 		ClientPlayNetworking.registerGlobalReceiver(CubeNetworking.PlanetPayload.TYPE, (payload, context) -> context.client().execute(() -> dev.cubism.client.render.PlanetView.load(payload.data())));
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.cubism.client.render.PlanetView.clear());
 
 		// The seam chunks of the old level are of another cube, or of none.
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
-			SeamRenderer.clear();
-			SeamClient.layout = SeamLayout.of(level);
-		});
+		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) ->
+			dev.cubism.client.compat.immersive_portals.CubismClientPortalCompat.onClientLevelChanged(level)
+		);
+		// Immersive Portals changes client.level directly, without Minecraft.updateLevelInEngines, so the event
+		// above does not fire on its dimension change. Follow the level every tick as well.
+		ClientTickEvents.START_CLIENT_TICK.register(CubismClient::cubism$syncLevel);
 
 		ClientPlayNetworking.registerGlobalReceiver(CubeNetworking.MovingBlockPayload.TYPE, (payload, context) -> {
 			ClientLevel level = context.client().level;
@@ -132,5 +136,13 @@ public class CubismClient implements ClientModInitializer {
 			SeamRenderer.clear();
 			dev.cubism.client.render.PlanetView.clear();
 		});
+	}
+
+	private static void cubism$syncLevel(net.minecraft.client.Minecraft client) {
+		if (client.level == cubism$level) {
+			return;
+		}
+		cubism$level = client.level;
+		dev.cubism.client.compat.immersive_portals.CubismClientPortalCompat.onClientLevelChanged(client.level);
 	}
 }
