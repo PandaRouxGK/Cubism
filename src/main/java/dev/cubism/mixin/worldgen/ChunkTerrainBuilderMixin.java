@@ -50,10 +50,13 @@ public abstract class ChunkTerrainBuilderMixin {
 			return state;
 		}
 		if (state == null) {
+			if (y >= sea) {
+				return Blocks.AIR.defaultBlockState();
+			}
 			// A cell centered past the edge has no sea, and its barrier stood as a ridge short of the band.
-			return Math.abs(y - sea) <= SEA_BARRIER_RANGE ? Blocks.WATER.defaultBlockState() : null;
+			return y >= sea - SEA_BARRIER_RANGE ? Blocks.WATER.defaultBlockState() : null;
 		}
-		// Above the flat sea level and deeper than the surface layer, the aquifer keeps its own water and dry caves.
-		return y >= sea - SEA_SURFACE_DEPTH && y < VanillaHeights.SEA_LEVEL ? Blocks.WATER.defaultBlockState() : state;
+		// Above the rounded sea level and deeper than the surface layer, the aquifer keeps its own water and dry caves.
+		return y >= sea - SEA_SURFACE_DEPTH && y < sea ? Blocks.WATER.defaultBlockState() : state;
 	}
 }
