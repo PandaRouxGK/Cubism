@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.cubism.seam.ItemAim;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ClipContext;
@@ -35,8 +36,17 @@ public abstract class ItemMixin {
 	@WrapOperation(method = "getPlayerPOVHitResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;clip(Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;"))
 	private static BlockHitResult cubism$clipAcrossSeams(Level level, ClipContext context, Operation<BlockHitResult> original) {
 		SeamLayout layout = SeamLayout.of(level);
+		if (layout == null) {
+			return original.call(level, context);
+		}
 		// A block of another face goes to its owner position, with its face in the owner frame, as the crosshair does.
 		// The item puts its fluid or boat beside that face, and beside the stored position it went to the wrong block.
-		return layout == null ? original.call(level, context) : (BlockHitResult) SeamInteraction.toOwner(layout, SeamInteraction.clip(level, layout, context));
+		BlockHitResult seam = (BlockHitResult) SeamInteraction.toOwner(layout, SeamInteraction.clip(level, layout, context));
+		if (!FabricLoader.getInstance().isModLoaded("sable")) {
+			return seam;
+		}
+		// Sable's raycast adds the sub-levels; keep whichever hit is nearer to the eye.
+		BlockHitResult chosen = SeamInteraction.nearestAcrossSeams(level, layout, context, seam, original.call(level, context));
+		return chosen == seam ? seam : (BlockHitResult) SeamInteraction.toOwner(layout, chosen);
 	}
 }
