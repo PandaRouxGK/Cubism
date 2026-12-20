@@ -1,6 +1,6 @@
 package dev.cubism.client.mixin.render;
 
-import dev.cubism.client.SeamClient;
+import dev.cubism.client.render.RegionLayout;
 import dev.cubism.seam.SeamStates;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -27,42 +27,48 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * of this face by {@link SeamStates}.
  */
 @Mixin(RenderSectionRegion.class)
-public abstract class RenderSectionRegionMixin implements BlockAndTintGetter {
+public abstract class RenderSectionRegionMixin implements BlockAndTintGetter, RegionLayout {
+	@Override
+	public SeamLayout cubism$layout() {
+		return SeamLayout.of(this.level);
+	}
+
 	@Shadow @Final private ClientLevel level;
 	@Shadow @Final private LevelLightEngine lightEngine;
 
 	@Inject(method = "getBlockState", at = @At("HEAD"), cancellable = true)
 	private void cubism$readBlockAcrossSeam(BlockPos pos, CallbackInfoReturnable<BlockState> cir) {
-		BlockPos owner = cubism$ownerPos(pos);
+		SeamLayout layout = this.cubism$layout();
+		BlockPos owner = cubism$ownerPos(pos, layout);
 		if (owner != null) {
-			cir.setReturnValue(SeamStates.meshStateAcross(SeamClient.layout, this.level, owner, pos.getX(), pos.getY(), pos.getZ()));
+			cir.setReturnValue(SeamStates.meshStateAcross(layout, this.level, owner, pos.getX(), pos.getY(), pos.getZ()));
 		}
 	}
 
 	@Inject(method = "getFluidState", at = @At("HEAD"), cancellable = true)
 	private void cubism$readFluidAcrossSeam(BlockPos pos, CallbackInfoReturnable<FluidState> cir) {
-		BlockPos owner = cubism$ownerPos(pos);
+		SeamLayout layout = this.cubism$layout();
+		BlockPos owner = cubism$ownerPos(pos, layout);
 		if (owner != null) {
-			cir.setReturnValue(SeamStates.meshStateAcross(SeamClient.layout, this.level, owner, pos.getX(), pos.getY(), pos.getZ()).getFluidState());
+			cir.setReturnValue(SeamStates.meshStateAcross(layout, this.level, owner, pos.getX(), pos.getY(), pos.getZ()).getFluidState());
 		}
 	}
 
 	@Override
 	public int getBrightness(LightLayer layer, BlockPos pos) {
-		BlockPos owner = cubism$ownerPos(pos);
+		BlockPos owner = cubism$ownerPos(pos, this.cubism$layout());
 		return this.lightEngine.getLayerListener(layer).getLightValue(owner != null ? owner : pos);
 	}
 
 	@Override
 	public int getRawBrightness(BlockPos pos, int darkening) {
-		BlockPos owner = cubism$ownerPos(pos);
+		BlockPos owner = cubism$ownerPos(pos, this.cubism$layout());
 		return this.lightEngine.getRawBrightness(owner != null ? owner : pos, darkening);
 	}
 
 	/** The position of the real block, or null when the position is inside its wedge or in no region. */
 	@Unique
-	private static @Nullable BlockPos cubism$ownerPos(BlockPos pos) {
-		SeamLayout layout = SeamClient.layout;
+	private static @Nullable BlockPos cubism$ownerPos(BlockPos pos, @Nullable SeamLayout layout) {
 		if (layout == null || layout.insideWedge(pos.getX(), pos.getY(), pos.getZ())) {
 			return null;
 		}

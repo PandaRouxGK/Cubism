@@ -26,7 +26,11 @@ public final class CubeShade {
 
 	/** The shade table for the faces of the block at a position. */
 	public static CardinalLighting at(CardinalLighting lighting, BlockPos pos) {
-		SeamLayout layout = SeamClient.layout;
+		return at(lighting, pos, SeamClient.layout);
+	}
+
+	/** The shade table for the faces of the block at a position, in the layout of its level. */
+	public static CardinalLighting at(CardinalLighting lighting, BlockPos pos, SeamLayout layout) {
 		if (layout == null) {
 			return lighting;
 		}
