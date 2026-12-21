@@ -53,6 +53,7 @@
 		"sky.CloudRendererAccessor",
 		"sky.CloudRendererMixin",
 		"sky.FogRendererMixin",
+		"sky.GameRendererAccessor",
 		"sky.GameRendererLightmapMixin",
 		"sky.LevelRainMixin",
 		"sky.LightingMixin",
