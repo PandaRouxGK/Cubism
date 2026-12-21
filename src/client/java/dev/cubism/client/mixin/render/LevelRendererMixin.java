@@ -206,7 +206,8 @@ public abstract class LevelRendererMixin {
 	private void cubism$prepareCubeClouds(
 		CloudRenderer renderer, int color, CloudStatus status, float bottomY, int range, Vec3 camera, long gameTime, float partialTicks, Operation<Void> original
 	) {
-		if (!CubeClouds.prepare(SeamClient.layout, color, status, bottomY, range, camera, gameTime, partialTicks)) {
+		// A portal view renders the destination level with its own renderer, whose layout differs from the player's.
+		if (!CubeClouds.prepare(CubeClouds.layoutOf((LevelRenderer) (Object) this), color, status, bottomY, range, camera, gameTime, partialTicks)) {
 			original.call(renderer, color, status, bottomY, range, camera, gameTime, partialTicks);
 		}
 	}

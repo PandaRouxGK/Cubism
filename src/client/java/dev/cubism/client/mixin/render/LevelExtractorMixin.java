@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.cubism.client.debug.LoadTraceClient;
 import dev.cubism.client.CubeFlight;
 import dev.cubism.client.SeamClient;
+import dev.cubism.client.render.CubeClouds;
 import dev.cubism.client.render.CubeSky;
 import dev.cubism.client.render.SeamRenderer;
 import dev.cubism.cube.SeamLayout;
@@ -87,6 +88,7 @@ public abstract class LevelExtractorMixin {
 			return;
 		}
 		SeamLayout layout = SeamLayout.of(this.level);
+		CubeClouds.setLayout(this.levelRenderer, layout);
 		Entity body = camera.entity();
 		Vec3 focus = body == null ? camera.position() : CubeFlight.timeFocus(body, worldPartialTicks);
 		CubeSky.setSurfaceUp(layout, focus);

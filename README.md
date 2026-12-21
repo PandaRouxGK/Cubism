@@ -48,8 +48,8 @@ dans `~/.gradle/gradle.properties`.
 
 - Fichier : `build/libs/cubism-0.5.0.jar`
 - Copie de test : `jars-26.4/cubism-0.5.0+mc26.4.1.jar`
-- Taille : 1 122 809 octets
-- SHA-256 : `e46454e949b87530c65475e43807d214dfd9e1eba03e80f82ff1b346dec9e582`
+- Taille : 1 148 944 octets
+- SHA-256 : `66f58de24672a95cbfd130e6fa706000c33a37e7ace6898979fb6359f5be4624`
 
 La copie de test a la même empreinte que le jar construit.
 

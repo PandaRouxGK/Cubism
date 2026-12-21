@@ -3,7 +3,6 @@ package dev.cubism.client.mixin.sky;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import dev.cubism.client.SeamClient;
 import dev.cubism.client.render.CubeClouds;
 import dev.cubism.client.render.CubeSky;
 import dev.cubism.time.CubeTime;
@@ -27,7 +26,7 @@ public abstract class CloudRendererMixin {
 		// at the distance in Y. The shader lights each cloud by the sun at its place on the cube, as the planet is lit,
 		// with the rounded core of half size w: on the ground against the sun at the camera, from orbit (z) alone. The
 		// texture matrix turns the face frame into the cube frame, and its column 3 is the direction toward the sun.
-		SeamLayout layout = SeamClient.layout;
+		SeamLayout layout = placement.layout();
 		Matrix4f toCube = new Matrix4f();
 		float inner = 0.0F;
 		if (layout != null) {
