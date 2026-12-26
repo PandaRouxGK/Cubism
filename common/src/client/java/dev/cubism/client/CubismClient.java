@@ -85,8 +85,7 @@ public final class CubismClient {
 	public static void onSeam(CubeNetworking.SeamPayload payload) {
 		SeamClient.seam = payload;
 		SeamLayout.setClient(payload.layouts());
-		ClientLevel level = Minecraft.getInstance().level;
-		SeamClient.layout = level == null ? null : SeamLayout.of(level);
+		dev.cubism.client.compat.immersive_portals.CubismClientPortalCompat.onClientLevelChanged(Minecraft.getInstance().level);
 	}
 
 	public static void onPlanet(CubeNetworking.PlanetPayload payload) {
@@ -113,8 +112,21 @@ public final class CubismClient {
 
 	/** The seam chunks of the old level are of another cube, or of none. */
 	public static void onLevelChange(ClientLevel level) {
-		SeamRenderer.clear();
-		SeamClient.layout = SeamLayout.of(level);
+		dev.cubism.client.compat.immersive_portals.CubismClientPortalCompat.onClientLevelChanged(level);
+	}
+
+	private static ClientLevel cubism$level;
+
+	/**
+	 * Immersive Portals changes client.level directly, without Minecraft.updateLevelInEngines, so the level event
+	 * of the loader does not fire on its dimension change. Follow the level every tick as well.
+	 */
+	public static void syncLevel(Minecraft client) {
+		if (client.level == cubism$level) {
+			return;
+		}
+		cubism$level = client.level;
+		dev.cubism.client.compat.immersive_portals.CubismClientPortalCompat.onClientLevelChanged(client.level);
 	}
 
 	public static void onDisconnect() {

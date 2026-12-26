@@ -30,6 +30,8 @@ public final class CubismFabricClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(CubeNetworking.MovingBlockPayload.TYPE, (payload, context) -> CubismClient.onMovingBlock(payload));
 
 		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> CubismClient.onLevelChange(level));
+		// Immersive Portals changes client.level directly, so the level event above does not fire on its dimension change.
+		ClientTickEvents.START_CLIENT_TICK.register(CubismClient::syncLevel);
 		ClientPlayConnectionEvents.INIT.register((handler, client) -> CubismClient.onConnectionStart());
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> CubismClient.onDisconnect());
 		if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
