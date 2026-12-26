@@ -90,6 +90,23 @@ public final class SeamFaces {
 		owner = renderer;
 	}
 
+	/**
+	 * Takes over the section manager and the uniforms that Sodium already built for the new primary cube level, without
+	 * destroying them, as the manager of the camera face. The destination cube was already drawn as a portal view of
+	 * the client's camera in that cube, so a reload would throw away the meshes that the player is about to see and
+	 * stream the whole cube in again.
+	 */
+	public static void adopt(ClientLevel newLevel, int distance, SortBehavior sort, int face,
+		RenderSectionManager current, UniformBufferManager currentUniforms) {
+		destroyAllBut(null);
+		level = newLevel;
+		renderDistance = distance;
+		sortBehavior = sort;
+		primary = face;
+		managers[face] = current;
+		uniforms[face] = currentUniforms;
+	}
+
 	/** True when {@code renderer} is the Sodium renderer whose level the faces belong to. */
 	public static boolean owns(@Nullable Object renderer) {
 		return renderer != null && owner == renderer;

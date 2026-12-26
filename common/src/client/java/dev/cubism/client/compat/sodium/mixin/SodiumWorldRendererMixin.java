@@ -129,9 +129,32 @@ public abstract class SodiumWorldRendererMixin {
 			if (SeamFaces.active()) {
 				SeamFaces.destroyAllBut(null);
 			}
-			this.reload();
-			if (!SeamFaces.active() || !SeamFaces.owns(this)) {
-				return;
+			if (this.renderSectionManager == null || this.uniformBufferManager == null) {
+				this.reload();
+				if (!SeamFaces.active() || !SeamFaces.owns(this)) {
+					return;
+				}
+			} else {
+				// Keep Sodium's section manager and its built meshes: the destination cube was already rendered as a
+				// portal view from this camera. Sodium's reload would destroy them and remake the whole cube.
+				RenderSectionManager manager = this.renderSectionManager;
+				UniformBufferManager buffers = this.uniformBufferManager;
+				int primaryFace = SeamFaces.faceOfCamera(camera);
+				SortBehavior sort = this.useTranslucencySorting
+					? SortBehavior.DYNAMIC_DEFER_NEARBY_ZERO_FRAMES : SortBehavior.OFF;
+				SeamFaces.adopt(this.level, this.renderDistance, sort, primaryFace, manager, buffers);
+				SeamFaces.setOwner(this);
+				this.renderSectionManager = manager;
+				this.uniformBufferManager = buffers;
+				// The face regions other than the camera face belong to the folded managers of their face now.
+				ChunkTracker tracker = ChunkTrackerHolder.get(this.level);
+				ChunkTracker.forEachChunk(tracker.getReadyChunks(), (x, z) -> {
+					int face = SeamFaces.faceOfChunk(x);
+					if (face != primaryFace) {
+						manager.onChunkRemoved(x, z);
+						SeamFaces.manager(face).onChunkAdded(x, z);
+					}
+				});
 			}
 		}
 		else if (!SeamFaces.active()) {
