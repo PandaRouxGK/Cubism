@@ -194,7 +194,7 @@ public abstract class SodiumWorldRendererMixin {
 	private void cubism$drawFacesWater(RenderPass pass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices, double x, double y, double z,
 		@Nullable OitStage stage, boolean waterMask, CallbackInfo ci) {
 		if (SeamFaces.active() && SeamFaces.owns(this) && group == ChunkSectionLayerGroup.TRANSLUCENT) {
-			SeamFaces.draw(pass, group, matrices, stage, waterMask, this.lastFogParameters, this.useTranslucencySorting);
+			SeamFaces.draw(pass, group, matrices, stage, this.lastFogParameters, this.useTranslucencySorting);
 		}
 	}
 
@@ -202,7 +202,7 @@ public abstract class SodiumWorldRendererMixin {
 	private void cubism$drawFaces(RenderPass pass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices, double x, double y, double z,
 		@Nullable OitStage stage, boolean waterMask, CallbackInfo ci) {
 		if (SeamFaces.active() && SeamFaces.owns(this) && group != ChunkSectionLayerGroup.TRANSLUCENT) {
-			SeamFaces.draw(pass, group, matrices, stage, waterMask, this.lastFogParameters, this.useTranslucencySorting);
+			SeamFaces.draw(pass, group, matrices, stage, this.lastFogParameters, this.useTranslucencySorting);
 		}
 	}
 

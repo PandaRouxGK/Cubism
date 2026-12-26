@@ -374,7 +374,7 @@ public final class SeamFaces {
 	}
 
 	public static void draw(RenderPass renderPass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices,
-		@Nullable OitStage stage, boolean waterMask, FogParameters fog, boolean sorting) {
+		@Nullable OitStage stage, FogParameters fog, boolean sorting) {
 		// The shadow pass needs them too: the pack lays the water caustics out on the world x and z of each shadow vertex.
 		boolean faceUniforms = SeamClient.IRIS;
 		for (int f : group == ChunkSectionLayerGroup.TRANSLUCENT ? farthestFirst() : ALL_FACES) {
@@ -391,10 +391,10 @@ public final class SeamFaces {
 			UniformBufferManager ubm = uniforms[f];
 			updateUniforms(ubm, turned, fog, p);
 			if (group == ChunkSectionLayerGroup.OPAQUE) {
-				drawPass(manager, ubm, turned, DefaultTerrainRenderPasses.SOLID, p, fog, sorting, renderPass, stage, waterMask);
-				drawPass(manager, ubm, turned, DefaultTerrainRenderPasses.CUTOUT, p, fog, sorting, renderPass, stage, waterMask);
+				drawPass(manager, ubm, turned, DefaultTerrainRenderPasses.SOLID, p, fog, sorting, renderPass, stage);
+				drawPass(manager, ubm, turned, DefaultTerrainRenderPasses.CUTOUT, p, fog, sorting, renderPass, stage);
 			} else if (group == ChunkSectionLayerGroup.TRANSLUCENT) {
-				drawPass(manager, ubm, turned, DefaultTerrainRenderPasses.TRANSLUCENT, p, fog, sorting, renderPass, stage, waterMask);
+				drawPass(manager, ubm, turned, DefaultTerrainRenderPasses.TRANSLUCENT, p, fog, sorting, renderPass, stage);
 			}
 		}
 		working = -1;
@@ -433,9 +433,10 @@ public final class SeamFaces {
 	}
 
 	private static void drawPass(RenderSectionManager manager, UniformBufferManager ubm, ChunkRenderMatrices matrices, TerrainRenderPass pass,
-		Vector3d p, FogParameters fog, boolean sorting, RenderPass renderPass, @Nullable OitStage stage, boolean waterMask) {
+		Vector3d p, FogParameters fog, boolean sorting, RenderPass renderPass, @Nullable OitStage stage) {
+		// The water mask of the camera face does not reach the other faces: their translucent layers draw without it.
 		manager.getChunkRenderer().render(matrices, manager.getRenderLists(), pass, new CameraTransform(p.x, p.y, p.z), fog, sorting,
-			renderPass, ubm.getUniformBuffer(), ubm.getSectionTimeInfo(), stage, waterMask);
+			renderPass, ubm.getUniformBuffer(), ubm.getSectionTimeInfo(), stage, false);
 	}
 
 	/**
