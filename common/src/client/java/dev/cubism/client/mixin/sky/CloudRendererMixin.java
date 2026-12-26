@@ -31,7 +31,7 @@ public abstract class CloudRendererMixin {
 		// at the distance in Y. The shader lights each cloud by the sun at its place on the cube, as the planet is lit,
 		// with the rounded core of half size w: on the ground against the sun at the camera, from orbit (z) alone. The
 		// texture matrix turns the face frame into the cube frame, and its column 3 is the direction toward the sun.
-		SeamLayout layout = SeamClient.layout;
+		SeamLayout layout = placement.layout();
 		Matrix4f toCube = new Matrix4f();
 		float inner = 0.0F;
 		if (layout != null) {
@@ -56,7 +56,7 @@ public abstract class CloudRendererMixin {
 	private void cubism$prepareCubeClouds(
 		int color, CloudStatus status, float bottomY, int range, Vec3 camera, long gameTime, float partialTicks, Operation<Void> original
 	) {
-		if (CubeClouds.placement(this) != null || !CubeClouds.prepare(SeamClient.layout, color, status, bottomY, range, camera, gameTime, partialTicks)) {
+		if (CubeClouds.placement(this) != null || !CubeClouds.prepare(CubeClouds.preparedLayout(), color, status, bottomY, range, camera, gameTime, partialTicks)) {
 			original.call(color, status, bottomY, range, camera, gameTime, partialTicks);
 		}
 	}

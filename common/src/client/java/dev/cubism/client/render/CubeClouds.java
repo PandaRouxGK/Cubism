@@ -1,10 +1,12 @@
 package dev.cubism.client.render;
 
+import dev.cubism.client.SeamClient;
 import dev.cubism.client.mixin.sky.CloudRendererAccessor;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.renderer.CloudRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -14,7 +16,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -32,7 +36,7 @@ import java.util.function.Consumer;
  * <p>All state is used on the render thread only.
  */
 public final class CubeClouds {
-	public record Placement(int face, Matrix4f rotation, Vector3f cameraInFace) {}
+	public record Placement(int face, Matrix4f rotation, Vector3f cameraInFace, SeamLayout layout) {}
 
 	private static final int CELL = 12;
 	/** Cells per side of the texture of a layer. A face at the cloud height is about 54 cells wide. */
@@ -61,6 +65,11 @@ public final class CubeClouds {
 	private static final @Nullable Placement[] PLACEMENTS = new Placement[SeamLayout.FACES.length];
 	/** What the texture of each layer shows, to rebuild it only when that changes. */
 	private static final long[] TEXTURE_KEYS = new long[SeamLayout.FACES.length];
+	private static final SeamLayout[] TEXTURE_LAYOUTS = new SeamLayout[SeamLayout.FACES.length];
+	/** The cube layout of each level renderer, recorded when it is extracted, for portal views of other dimensions. */
+	private static final Map<LevelRenderer, SeamLayout> RENDERER_LAYOUTS = new IdentityHashMap<>();
+	/** The layout of the level renderer whose translucents are being prepared, for a portal view of another level. */
+	private static final ThreadLocal<@Nullable SeamLayout> PREPARING_LAYOUT = new ThreadLocal<>();
 	private static final List<CloudRenderer> SHOWN = new ArrayList<>();
 
 	/** The cloud cells of the unrolled belt: rows along X from {@link #firstRow}, columns along the loop. */
@@ -72,6 +81,39 @@ public final class CubeClouds {
 	}
 
 	private CubeClouds() {}
+
+	/** Records the cube layout of the level that {@code renderer} draws, or null when that level has no cube. */
+	public static void setLayout(LevelRenderer renderer, @Nullable SeamLayout layout) {
+		if (layout == null) {
+			RENDERER_LAYOUTS.remove(renderer);
+		} else {
+			RENDERER_LAYOUTS.put(renderer, layout);
+		}
+	}
+
+	public static @Nullable SeamLayout layoutOf(LevelRenderer renderer) {
+		return RENDERER_LAYOUTS.get(renderer);
+	}
+
+	/** Records the layout of the level renderer whose clouds are prepared now. */
+	public static void enterPrepare(LevelRenderer renderer) {
+		SeamLayout layout = layoutOf(renderer);
+		if (layout == null) {
+			PREPARING_LAYOUT.remove();
+		} else {
+			PREPARING_LAYOUT.set(layout);
+		}
+	}
+
+	public static void exitPrepare() {
+		PREPARING_LAYOUT.remove();
+	}
+
+	public static @Nullable SeamLayout preparedLayout() {
+		SeamLayout layout = PREPARING_LAYOUT.get();
+		return layout != null ? layout : SeamClient.layout;
+	}
+
 
 	/** True while the cube draws its own layers in place of the one layer of vanilla. */
 	public static boolean active() {
@@ -148,8 +190,9 @@ public final class CubeClouds {
 			int firstZ = Mth.floor((-height - CELL - shiftZ) / CELL);
 			long key = ((long) firstX << 32) ^ (firstZ & 0xFFFFFFFFL);
 			CloudRendererAccessor access = (CloudRendererAccessor) layer;
-			if (TEXTURE_KEYS[face] != key || access.cubism$texture() == null) {
+			if (TEXTURE_KEYS[face] != key || TEXTURE_LAYOUTS[face] != layout || access.cubism$texture() == null) {
 				TEXTURE_KEYS[face] = key;
+				TEXTURE_LAYOUTS[face] = layout;
 				access.cubism$setTexture(buildTexture(m, height, drift, shiftX, shiftZ, firstX, firstZ, cells));
 				layer.markForRebuild();
 			}
@@ -160,7 +203,7 @@ public final class CubeClouds {
 				toCamera[2], toCamera[5], toCamera[8], 0,
 				0, 0, 0, 1
 			);
-			PLACEMENTS[face] = new Placement(face, rotation, new Vector3f((float) (localX - CENTER), (float) (camera.y - layout.centerY - CENTER), (float) (localZ - CENTER)));
+			PLACEMENTS[face] = new Placement(face, rotation, new Vector3f((float) (localX - CENTER), (float) (camera.y - layout.centerY - CENTER), (float) (localZ - CENTER)), layout);
 			// Vanilla finds the cloud cell of a point from the camera position it gets, so this position moves the grid
 			// by the shift. Vanilla adds its own drift from the game time, so the time is zero, and it adds an offset
 			// on Z.
@@ -297,6 +340,7 @@ public final class CubeClouds {
 			}
 		}
 		Arrays.fill(TEXTURE_KEYS, Long.MIN_VALUE);
+		Arrays.fill(TEXTURE_LAYOUTS, null);
 		SHOWN.clear();
 	}
 }

@@ -188,6 +188,16 @@ public abstract class LevelRendererMixin {
 		poseStack.popPose();
 	}
 
+	@Inject(method = "prepareTranslucents", at = @At("HEAD"))
+	private void cubism$enterPrepareClouds(CallbackInfo ci) {
+		CubeClouds.enterPrepare((LevelRenderer) (Object) this);
+	}
+
+	@Inject(method = "prepareTranslucents", at = @At("TAIL"))
+	private void cubism$exitPrepareClouds(CallbackInfo ci) {
+		CubeClouds.exitPrepare();
+	}
+
 	@Inject(method = "endFrame", at = @At("TAIL"))
 	private void cubism$endCubeClouds(CallbackInfo ci) {
 		CubeClouds.endFrame();
