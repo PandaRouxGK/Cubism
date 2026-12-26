@@ -31,6 +31,7 @@ public final class CubismClient {
 	public static void init() {
 		LoadTrace.enabled |= ClientConfig.traceLoads;
 		CubeSky.init();
+		dev.cubism.client.compat.sable.SablePlotTerrainCompat.registerIfLoaded();
 	}
 
 	/** The client commands. Each loader has its own command source, so {@code feedback} prints a line to it. */
