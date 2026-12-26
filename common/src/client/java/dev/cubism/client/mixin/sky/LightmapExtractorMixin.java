@@ -22,7 +22,10 @@ public abstract class LightmapExtractorMixin {
 
 	@Inject(method = "extract", at = @At("RETURN"))
 	private void cubism$faces(LightmapRenderState state, float partialTicks, CallbackInfo ci) {
-		if (!state.needsUpdate || FaceLightmaps.extracting() || this.minecraft.level == null) {
+		// A portal mod switches Minecraft.level to the destination world while it renders a portal view and
+		// extracts that world's lightmap. The faces of the cube are the level of the player, not that view.
+		if (!state.needsUpdate || FaceLightmaps.extracting() || this.minecraft.level == null
+			|| this.minecraft.player == null || this.minecraft.level != this.minecraft.player.level()) {
 			return;
 		}
 		FaceLightmaps.extract(this.minecraft.level, state, (face, probe) -> {

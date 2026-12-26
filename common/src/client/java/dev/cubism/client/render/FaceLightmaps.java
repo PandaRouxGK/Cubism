@@ -6,11 +6,13 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.cubism.client.SeamClient;
 import dev.cubism.client.compat.iris.CubeShaderPatch;
+import dev.cubism.client.mixin.sky.GameRendererAccessor;
 import dev.cubism.client.compat.sodium.FaceLightBlend;
 import dev.cubism.client.compat.sodium.SeamFaces;
 import dev.cubism.cube.SeamLayout;
 import java.util.Arrays;
 import java.util.function.BiConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.Lightmap;
 import net.minecraft.client.renderer.state.LightmapRenderState;
@@ -124,8 +126,13 @@ public final class FaceLightmaps {
 	 * Called after a lightmap drew: copies it into its rows of {@link #stacked}, and after the one of the camera draws
 	 * the lightmaps of the faces.
 	 */
-	public static void rendered(GpuTexture texture) {
+	public static void rendered(Lightmap lightmap, GpuTexture texture) {
 		if (!ready) {
+			return;
+		}
+		// Other mods render lightmaps of other dimensions (portal views) into their own Lightmap objects. Only the
+		// lightmap of the main camera goes to slot 0 and draws the faces; a foreign lightmap must not overwrite it.
+		if (!rendering && lightmap != ((GameRendererAccessor) Minecraft.getInstance().gameRenderer).cubism$getLightmap()) {
 			return;
 		}
 		var device = RenderSystem.getDevice();

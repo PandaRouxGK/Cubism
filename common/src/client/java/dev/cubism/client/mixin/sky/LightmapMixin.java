@@ -28,6 +28,6 @@ public abstract class LightmapMixin {
 
 	@Inject(method = "render", at = @At("TAIL"))
 	private void cubism$faces(LightmapRenderState state, CallbackInfo ci) {
-		FaceLightmaps.rendered(this.texture);
+		FaceLightmaps.rendered((Lightmap) (Object) this, this.texture);
 	}
 }
