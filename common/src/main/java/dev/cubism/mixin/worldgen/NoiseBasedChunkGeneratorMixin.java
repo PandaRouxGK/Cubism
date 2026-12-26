@@ -372,15 +372,19 @@ public abstract class NoiseBasedChunkGeneratorMixin implements CubeSettings.Hold
 				return state;
 			}
 			Aquifer.FluidStatus sea = this.globalFluidPicker.get().computeFluid(x, y, z);
-			return Math.abs(y - sea.fluidLevel()) <= SEA_BARRIER_RANGE ? sea.at(y) : state;
+			if (y >= sea.fluidLevel()) {
+				return Blocks.AIR.defaultBlockState();
+			}
+			// A cell centered past the edge has no sea, and its barrier stood as a ridge short of the band.
+			return y >= sea.fluidLevel() - SEA_BARRIER_RANGE ? sea.at(y) : state;
 		}
 		// The aquifer cell at the edge reaches one cell in from the band, and its low level left air under the sea there.
 		if (!layout.nearEdge(x, z, layout.edgeRounding() + AQUIFER_CELL_WIDTH)) {
 			return state;
 		}
 		Aquifer.FluidStatus sea = this.globalFluidPicker.get().computeFluid(x, y, z);
-		// Above the flat sea level and deeper than the surface layer, the aquifer keeps its own water and dry caves.
-		return y >= sea.fluidLevel() - SEA_SURFACE_DEPTH && y < generator.generatorSettings().value().seaLevel() ? sea.at(y) : state;
+		// Above the rounded sea level and deeper than the surface layer, the aquifer keeps its own water and dry caves.
+		return y >= sea.fluidLevel() - SEA_SURFACE_DEPTH && y < sea.fluidLevel() ? sea.at(y) : state;
 	}
 
 	/**
