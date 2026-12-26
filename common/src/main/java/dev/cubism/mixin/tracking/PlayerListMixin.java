@@ -27,6 +27,7 @@ public abstract class PlayerListMixin {
 		LoadTrace.event("server: player joined at " + player.blockPosition());
 	}
 
+	// Immersive Portals replaces broadcast with its own body, which has no getX/getY/getZ calls.
 	@WrapOperation(method = "broadcast", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;getX()D"), require = 0)
 	private double cubism$listenerX(ServerPlayer player, Operation<Double> original, @Local(argsOnly = true, ordinal = 0) double x, @Local(argsOnly = true, ordinal = 2) double z) {
 		return cubism$listener(player, x, z).x;
