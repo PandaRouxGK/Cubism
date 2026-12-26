@@ -28,6 +28,7 @@
 		"cubism.compat.voxyworldgenv3.mixins.json",
 		"cubism.compat.lithostitched.mixins.json",
 		"cubism.compat.chunky.mixins.json",
+		"cubism.compat.sable.mixins.json",
 		"cubism.compat.chunky.fabric.mixins.json",
 		"cubism.compat.server_replay.mixins.json",
 		"cubism.compat.voicechat.mixins.json",
