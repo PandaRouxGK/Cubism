@@ -27,12 +27,15 @@ public abstract class DefaultChunkRendererMixin {
 		RenderPass pass, String name, GpuTextureView view, GpuSampler sampler, Operation<Void> original, @Local(argsOnly = true) CameraTransform camera
 	) {
 		boolean light = "u_LightTex".equals(name);
-		GpuTextureView own = light ? FaceLightmaps.of(SeamFaces.currentFace(), view) : view;
+		// A portal view binds the lightmap of its destination world, which is not a face of the source cube: keep it as
+		// it is and do not blend the source faces into it.
+		boolean cube = light && FaceLightmaps.owns(view);
+		GpuTextureView own = cube ? FaceLightmaps.of(SeamFaces.currentFace(), view) : view;
 		original.call(pass, name, own, sampler);
 		// The light group always holds the extra slots, so they must be bound even when a shader pack draws, which does
 		// its own light. Then they hold neutral values.
 		if (light) {
-			FaceLightBlend.bind(pass, own, sampler, camera.x, camera.y, camera.z, !(SeamClient.IRIS && CubeShaderPatch.packInUse()));
+			FaceLightBlend.bind(pass, own, sampler, camera.x, camera.y, camera.z, cube && !(SeamClient.IRIS && CubeShaderPatch.packInUse()));
 		}
 	}
 }

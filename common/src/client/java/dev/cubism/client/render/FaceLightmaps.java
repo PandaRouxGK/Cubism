@@ -288,6 +288,26 @@ public final class FaceLightmaps {
 	 * terrain (see FaceLightBlend). Without Sodium everything gets {@link #stacked}, and the terrain, whose light has no
 	 * room for a tag, reads the row of the camera.
 	 */
+	/**
+	 * Whether {@code view} is a lightmap of the cube: the one of the main camera, one of a face or the stacked atlas.
+	 * Another mod can bind its own lightmap, such as the destination of a portal view; the faces of the source world
+	 * must not replace it, because their light belongs to another world.
+	 */
+	public static boolean owns(@Nullable GpuTextureView view) {
+		if (view == null || Minecraft.getInstance().gameRenderer == null) {
+			return false;
+		}
+		if (view == ((GameRendererAccessor) Minecraft.getInstance().gameRenderer).cubism$getLightmap().getTextureView() || view == stackedView) {
+			return true;
+		}
+		for (Lightmap map : MAPS) {
+			if (map != null && map.getTextureView() == view) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static GpuTextureView view(GpuTextureView requested, GpuTextureView camera) {
 		if (requested != camera) {
 			return requested;
