@@ -9,6 +9,7 @@ import dev.cubism.gravity.GravityLock;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -206,10 +207,22 @@ public abstract class EntityMixin implements GravityEntityAccess {
 		this.setDeltaMovement(new Vec3(motion.x, 0.0, motion.z));
 	}
 
+	/** Sable overwrites {@code Level.clip} to raycast its sub-levels; the seam raycast bypasses that overwrite. */
+	@Unique private static final boolean cubism$SABLE = FabricLoader.getInstance().isModLoaded("sable");
+
 	@WrapOperation(method = "pick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;clip(Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;"))
 	private BlockHitResult cubism$pickAcrossSeams(Level level, ClipContext context, Operation<BlockHitResult> original) {
 		SeamLayout layout = SeamLayout.of(level);
-		return layout == null ? original.call(level, context) : SeamInteraction.clip(level, layout, context);
+		if (layout == null) {
+			return original.call(level, context);
+		}
+		BlockHitResult seam = SeamInteraction.clip(level, layout, context);
+		if (!cubism$SABLE) {
+			return seam;
+		}
+		// Sable's raycast adds the sub-levels; keep whichever hit is nearer to the eye.
+		BlockHitResult chosen = SeamInteraction.nearestAcrossSeams(level, layout, context, seam, original.call(level, context));
+		return chosen == seam ? seam : (BlockHitResult) SeamInteraction.toOwner(layout, chosen);
 	}
 
 	/*

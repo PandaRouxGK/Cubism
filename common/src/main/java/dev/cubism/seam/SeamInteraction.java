@@ -1,5 +1,6 @@
 package dev.cubism.seam;
 
+import dev.cubism.compat.sable.SableSeamCompat;
 import dev.cubism.mixin.entity.EntityAccessor;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.core.BlockPos;
@@ -88,6 +89,26 @@ public final class SeamInteraction {
 			Vec3 delta = c.getFrom().subtract(c.getTo());
 			return BlockHitResult.miss(c.getTo(), Direction.getApproximateNearest(delta.x, delta.y, delta.z), BlockPos.containing(c.getTo()));
 		});
+	}
+
+
+	/**
+	 * The nearer of the seam hit and the hit of the level raycast, which includes the Sable sub-levels. A Sable hit is
+	 * in the plot coordinates of its sub-level, so its distance to the eye is measured there by SableSeamCompat.
+	 */
+	public static BlockHitResult nearestAcrossSeams(Level level, SeamLayout layout, ClipContext context, BlockHitResult seam, BlockHitResult other) {
+		if (other == null || other.getType() == HitResult.Type.MISS) {
+			return seam;
+		}
+		if (seam == null || seam.getType() == HitResult.Type.MISS) {
+			return other;
+		}
+		double seamDistance = seam.getLocation().distanceToSqr(context.getFrom());
+		BlockPos pos = other.getBlockPos();
+		double otherDistance = layout.regionAt(pos.getX(), pos.getZ()) >= 0
+			? other.getLocation().distanceToSqr(context.getFrom())
+			: SableSeamCompat.subLevelHitDistanceSqr(level, other, context.getFrom());
+		return otherDistance >= 0.0 && otherDistance < seamDistance ? other : seam;
 	}
 
 	/** The per-block step of the vanilla raycast in {@link BlockGetter#clip}, for a ray from {@code from} to {@code to}. */

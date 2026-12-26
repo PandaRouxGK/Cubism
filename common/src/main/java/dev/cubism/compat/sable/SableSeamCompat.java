@@ -3,6 +3,7 @@ package dev.cubism.compat.sable;
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.seam.SeamInteraction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.lang.reflect.Field;
@@ -17,6 +18,46 @@ public final class SableSeamCompat {
 	private static final double MARGIN = 0.5;
 
 	private SableSeamCompat() {}
+
+
+	/**
+	 * Distance squared from the eye to a Sable sub-level hit. Sable's raycast returns the hit in the plot coordinates
+	 * of the sub-level, not in the world frame of the eye, so the distance is measured in the plot. Returns -1 when
+	 * the hit is not in a sub-level or Sable cannot be read.
+	 */
+	public static double subLevelHitDistanceSqr(Level level, BlockHitResult hit, Vec3 eye) {
+		try {
+			Object helper = Class.forName("dev.ryanhcode.sable.Sable").getField("HELPER").get(null);
+			Object subLevel = null;
+			for (Method method : helper.getClass().getMethods()) {
+				Class<?>[] parameters = method.getParameterTypes();
+				if (!method.getName().equals("getContaining") || parameters.length != 2
+					|| !parameters[0].isInstance(level) || !parameters[1].isInstance(hit.getBlockPos())) {
+					continue;
+				}
+				method.setAccessible(true);
+				subLevel = method.invoke(helper, level, hit.getBlockPos());
+				break;
+			}
+			if (subLevel == null) {
+				return -1.0;
+			}
+			Object pose = null;
+			try {
+				Class<?> subLevelClass = Class.forName("dev.ryanhcode.sable.sublevel.SubLevel");
+				pose = level.getClass().getMethod("sable$getPose", subLevelClass).invoke(level, subLevel);
+			} catch (Throwable ignored) {
+			}
+			if (pose == null) {
+				pose = invoke(subLevel, "logicalPose", new Class<?>[0]);
+			}
+			Class<?> poseClass = Class.forName("dev.ryanhcode.sable.companion.math.Pose3dc");
+			Vec3 plotEye = (Vec3) poseClass.getMethod("transformPositionInverse", Vec3.class).invoke(pose, eye);
+			return plotEye.distanceToSqr(hit.getLocation());
+		} catch (Throwable ignored) {
+			return -1.0;
+		}
+	}
 
 	public static void crossSubLevel(Object subLevel, Object physicsSystem) {
 		try {

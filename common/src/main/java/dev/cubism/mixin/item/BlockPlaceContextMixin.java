@@ -41,7 +41,8 @@ public abstract class BlockPlaceContextMixin {
 		BlockPlaceContext self = (BlockPlaceContext) (Object) this;
 		SeamLayout layout = SeamLayout.of(self.getLevel());
 		BlockPos pos = self.getClickedPos();
-		return canPlace && (layout == null || layout.inRegion(pos.getX(), pos.getZ()));
+		// A position outside the cube layout is a Sable sub-level plot, not a face strip; Sable handles its placement.
+		return canPlace && (layout == null || layout.regionAt(pos.getX(), pos.getZ()) != SeamLayout.SPACE);
 	}
 
 	// The vanilla order comes from the look of the player. Each direction turns into the frame of the clicked position.
