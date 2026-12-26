@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
@@ -33,23 +34,37 @@ public final class CubismPortalCompat {
 	 * asks for these chunks here.
 	 */
 	public static long[] collectSeamChunks(ServerPlayer player, int viewDistance) {
-		SeamLayout layout = SeamLayout.of(player.level());
+		return collectSeamChunks(SeamLayout.of(player.level()), player.position(), viewDistance);
+	}
+
+	/**
+	 * The same for a position in the given level. Immersive Portals uses it to preload the cube surface around
+	 * a portal destination while the player is still on the other side, so that crossing does not stream the
+	 * whole destination cube in afterwards.
+	 */
+	public static long[] collectSeamChunks(ServerLevel level, double x, double y, double z, int viewDistance) {
+		return collectSeamChunks(SeamLayout.of(level), new Vec3(x, y, z), viewDistance);
+	}
+
+	private static long[] collectSeamChunks(SeamLayout layout, Vec3 position, int viewDistance) {
 		if (layout == null) {
 			return new long[0];
 		}
 		LongOpenHashSet chunks = new LongOpenHashSet();
-		layout.collectNeighborChunks(player.getBlockX(), player.getBlockY(), player.getBlockZ(), viewDistance, chunks);
+		layout.collectNeighborChunks(
+			Mth.floor(position.x), Mth.floor(position.y), Mth.floor(position.z), viewDistance, chunks
+		);
 		if (chunks.isEmpty()) {
 			return new long[0];
 		}
-		Vec3 playerCube = layout.storageToCube(player.position());
+		Vec3 playerCube = layout.storageToCube(position);
 		long[] out = new long[chunks.size() * 2];
 		int i = 0;
 		for (long chunk : chunks) {
 			ChunkPos pos = ChunkPos.unpack(chunk);
 			int distance = 0;
 			Vec3 chunkCube = layout.storageToCube(new Vec3(
-				(pos.x() << 4) + 8.5, player.getY(), (pos.z() << 4) + 8.5
+				(pos.x() << 4) + 8.5, position.y, (pos.z() << 4) + 8.5
 			));
 			if (playerCube != null && chunkCube != null) {
 				distance = (int) (Math.max(Math.abs(playerCube.x - chunkCube.x), Math.abs(playerCube.z - chunkCube.z)) / 16.0);
