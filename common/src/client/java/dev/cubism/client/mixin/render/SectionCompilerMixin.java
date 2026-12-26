@@ -2,7 +2,7 @@ package dev.cubism.client.mixin.render;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.cubism.client.SeamClient;
+import dev.cubism.client.render.RegionLayout;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
@@ -26,7 +26,7 @@ public abstract class SectionCompilerMixin {
 		)
 	)
 	private BlockState cubism$skipOutsideWedge(RenderSectionRegion region, BlockPos pos, Operation<BlockState> original) {
-		SeamLayout layout = SeamClient.layout;
+		SeamLayout layout = ((RegionLayout) region).cubism$layout();
 		if (layout != null && !layout.drawsBlock(pos.getX(), pos.getY(), pos.getZ())) {
 			return Blocks.AIR.defaultBlockState();
 		}

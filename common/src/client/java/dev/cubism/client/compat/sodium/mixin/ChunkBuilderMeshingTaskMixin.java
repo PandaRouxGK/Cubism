@@ -2,7 +2,6 @@ package dev.cubism.client.compat.sodium.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.cubism.client.SeamClient;
 import dev.cubism.client.compat.sodium.ShadeSlice;
 import dev.cubism.cube.SeamLayout;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.tasks.ChunkBuilderMeshingTask;
@@ -26,7 +25,7 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 		)
 	)
 	private BlockState cubism$skipOutsideWedge(LevelSlice slice, int x, int y, int z, Operation<BlockState> original) {
-		SeamLayout layout = SeamClient.layout;
+		SeamLayout layout = ((ShadeSlice) (Object) slice).cubism$layout();
 		if (layout == null) {
 			return original.call(slice, x, y, z);
 		}
